@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ZFA LEAGUE Бот</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Press Start 2P', monospace; user-select: none; }
+body { background: #121212; background-image: radial-gradient(circle at center, #2a2a2a 0%, #0d0d0d 100%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+.rain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; background: repeating-linear-gradient(105deg, transparent, transparent 20px, rgba(255,255,255,0.03) 21px, rgba(255,255,255,0.03) 22px); animation: r 0.4s linear infinite; }
+@keyframes r { 0% { background-position: 0 0; } 100% { background-position: 20px 60px; } }
+.container { width: 100%; max-width: 480px; padding: 20px 15px; z-index: 10; display: flex; flex-direction: column; align-items: center; }
+.logo-box { position: relative; margin: 25px 0 35px 0; text-align: center; }
+.logo-title { font-size: 26px; color: #9e9e9e; text-shadow: 0 4px 0 #444, 0 8px 0 #222, 3px 10px 10px #000; letter-spacing: 2px; line-height: 1.3; }
+.logo-sub { position: absolute; right: -10px; bottom: -14px; color: #ffff55; font-size: 14px; text-shadow: 2px 2px 0 #3f3f00; transform: rotate(-18deg); }
+.mc-btn { width: 100%; background: #5a5a5a; color: #fff; border: 3px solid #000; box-shadow: inset 3px 3px 0 #888, inset -3px -3px 0 #333; padding: 16px 10px; font-size: 11px; text-align: center; text-shadow: 2px 2px 0 #222; cursor: pointer; margin-bottom: 14px; line-height: 1.4; }
+.mc-btn:active { transform: scale(0.98); background: #484848; }
+.mc-btn.disabled { background: #333; color: #777; cursor: not-allowed; }
+.mc-btn.green { background: #3b6e22; box-shadow: inset 3px 3px 0 #5aa336, inset -3px -3px 0 #224212; }
+.mc-btn.red { background: #7a2626; box-shadow: inset 3px 3px 0 #a83838, inset -3px -3px 0 #4a1414; }
+.mc-btn.blue { background: #26547a; box-shadow: inset 3px 3px 0 #3a7cb3, inset -3px -3px 0 #153147; }
+.row-btns { display: flex; width: 100%; gap: 12px; }
+.row-btns .mc-btn { width: 50%; }
+.screen { display: none; width: 100%; flex-direction: column; align-items: center; }
+.screen.active { display: flex; }
+.panel { width: 100%; background: rgba(25,25,25,0.92); border: 3px solid #000; box-shadow: inset 2px 2px 0 #444; padding: 15px; margin-bottom: 15px; }
+h2 { font-size: 13px; color: #ffff55; text-shadow: 2px 2px 0 #000; margin-bottom: 15px; text-align: center; line-height: 1.5; }
+label { display: block; font-size: 10px; color: #ccc; margin: 10px 0 5px 0; }
+input, select { width: 100%; background: #000; color: #fff; border: 2px solid #777; padding: 10px; font-size: 11px; outline: none; margin-bottom: 8px; }
+.result-box { background: #0a0a0a; border: 2px solid #555; padding: 12px; font-size: 10px; line-height: 1.6; white-space: pre-wrap; color: #e0e0e0; max-height: 320px; overflow-y: auto; margin-bottom: 12px; user-select: text; }
+.player-preview-img { width: 120px; height: 120px; object-fit: cover; border: 3px solid #ffff55; display: block; margin: 0 auto 12px auto; }
+.badge-info { font-size: 9px; color: #55ff55; margin-bottom: 15px; text-align: center; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="rain"></div>
+<div id="app" class="container"></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.expand(); tg.ready(); }
+
+const DEFAULT_LEAGUES = {
+  "АПЛ": {
+    "Арсенал": ["Букайо Сака", "Мартин Эдегор", "Деклан Райс", "Кай Хаверц"],
+    "Астон Вилла": ["Олли Уоткинс", "Морган Роджерс", "Юри Тилеманс", "Эмилиано Мартинес"],
+    "Борнмут": ["Джастин Клюйверт", "Антуан Семеньо", "Эванилсон", "Льюис Кук"],
+    "Брентфорд": ["Брайан Мбемо", "Йоан Висса", "Миккель Дамсгор", "Кристиан Нёргор"],
+    "Брайтон": ["Каору Митома", "Жоао Педро", "Дэнни Уэлбек", "Карлос Балеба"],
+    "Челси": ["Коул Палмер", "Николас Джексон", "Энцо Фернандес", "Мойсес Кайседо"],
+    "Кристал Пэлас": ["Эберечи Эзе", "Жан-Филипп Матета", "Исмаила Сарр", "Марк Гехи"],
+    "Эвертон": ["Дуайт Макнил", "Доминик Калверт-Льюин", "Илиман Ндиайе", "Джордан Пикфорд"],
+    "Фулхэм": ["Рауль Хименес", "Алекс Ивоби", "Эмиль Смит-Роу", "Бернд Лено"],
+    "Ипсвич Таун": ["Лиам Делап", "Омари Хатчинсон", "Лейф Дэвис", "Сэм Морси"],
+    "Лестер Сити": ["Джейми Варди", "Факундо Буонанотте", "Билал Эль-Ханнус", "Уилфред Ндиди"],
+    "Ливерпуль": ["Мохамед Салах", "Луис Диас", "Алексис Мак Аллистер", "Вирджил ван Дейк"],
+    "Манчестер Сити": ["Эрлинг Холанд", "Фил Фоден", "Кевин Де Брёйне", "Родри"],
+    "Манчестер Юнайтед": ["Бруну Фернандеш", "Маркус Рэшфорд", "Алехандро Гарначо", "Кобби Майну"],
+    "Ньюкасл": ["Александер Исак", "Энтони Гордон", "Бруно Гимарайнш", "Сандро Тонали"],
+    "Ноттингем Форест": ["Крис Вуд", "Морган Гиббс-Уайт", "Каллум Хадсон-Одои", "Мурильо"],
+    "Саутгемптон": ["Тайлер Диблинг", "Кэмерон Арчер", "Адам Армстронг", "Аарон Рамсдейл"],
+    "Тоттенхэм": ["Сон Хын Мин", "Джеймс Мэддисон", "Деян Кулусевски", "Доминик Соланке"],
+    "Вест Хэм": ["Джаррод Боуэн", "Мохаммед Кудус", "Лукас Пакета", "Томаш Соучек"],
+    "Вулверхэмптон": ["Матеус Кунья", "Йорген Странд Ларсен", "Жоао Гомес", "Райан Аит-Нури"]
+  },
+    "Ла Лига": {
+    "Алавес": ["Кике Гарсия", "Карлос Висенте", "Хон Гуриди", "Антонио Сивера"],
+    "Атлетик Бильбао": ["Нико Уильямс", "Иньяки Уильямс", "Ойан Сансет", "Дани Вивиан"],
+    "Атлетико Мадрид": ["Антуан Гризманн", "Хулиан Альварес", "Родриго Де Пауль", "Ян Облак"],
+    "Барселона": ["Ламин Ямаль", "Роберт Левандовски", "Рафинья", "Педри"],
+    "Бетис": ["Джовани Ло Чельсо", "Иско", "Абде Эззальзули", "Витор Роке"],
+    "Сельта": ["Яго Аспас", "Борха Иглесиас", "Оскар Мингеса", "Виллиот Сведберг"],
+    "Эспаньол": ["Хави Пуадо", "Хофре Каррерас", "Алекс Крал", "Жоан Гарсия"],
+    "Хетафе": ["Борха Майораль", "Мауро Арамбарри", "Луис Милья", "Давид Сория"],
+    "Жирона": ["Абель Руис", "Виктор Цыганков", "Брайан Хиль", "Янхель Эррера"],
+    "Лас-Пальмас": ["Сандро Рамирес", "Альберто Молейро", "Фабиу Силва", "Яспер Силлессен"],
+    "Леганес": ["Хуан Крус", "Себастьен Аллер", "Дарко Брашанац", "Марко Дмитрович"],
+    "Мальорка": ["Ведат Мурики", "Дани Родригес", "Серхи Дардер", "Доминик Грейф"],
+    "Осасуна": ["Анте Будимир", "Брайан Сарагоса", "Аймар Орос", "Серхио Эррера"],
+    "Райо Вальекано": ["Иси Паласон", "Альваро Гарсия", "Хорхе де Фрутос", "Аугусто Баталья"],
+    "Реал Мадрид": ["Килиан Мбаппе", "Винисиус Жуниор", "Джуд Беллингем", "Федерико Вальверде"],
+    "Реал Сосьедад": ["Такефуса Кубо", "Микель Оярсабаль", "Мартин Субименди", "Алекс Ремиро"],
+    "Севилья": ["Доди Лукебакио", "Исаак Ромеро", "Сауль Ньигес", "Эрьян Нюланд"],
+    "Валенсия": ["Уго Дуро", "Диего Лопес", "Пепелу", "Георгий Мамардашвили"],
+    "Вальядолид": ["Рауль Моро", "Мамаду Силла", "Селим Амалла", "Карл Хейн"],
+    "Вильярреал": ["Айосе Перес", "Алекс Баэна", "Тьерно Барри", "Дани Парехо"]
+  },
+  "Серия А": {
+    "Аталанта": ["Адемола Лукман", "Матео Ретеги", "Шарль Де Кетеларе", "Эдерсон"],
+    "Болонья": ["Риккардо Орсолини", "Сантьяго Кастро", "Дан Ндойе", "Лукаш Скорупский"],
+    "Кальяри": ["Роберто Пикколи", "Зито Лувумбо", "Рэзван Марин", "Симоне Скуффет"],
+    "Комо": ["Нико Пас", "Патрик Кутроне", "Габриэль Стрефецца", "Серхи Роберто"],
+    "Эмполи": ["Себастьяно Эспозито", "Лоренцо Коломбо", "Фаустино Анджорин", "Девис Васкес"],
+    "Фиорентина": ["Мойзе Кин", "Альберт Гудмундссон", "Андреа Кольпани", "Давид Де Хеа"],
+    "Дженоа": ["Андреа Пинамонти", "Мортен Френдруп", "Руслан Малиновский", "Пьерлуиджи Голлини"],
+    "Верона": ["Каспер Тенгстедт", "Дарко Лазович", "Томаш Суслов", "Лоренцо Монтипо"],
+    "Интер": ["Лаутаро Мартинес", "Маркус Тюрам", "Николо Барелла", "Хакан Чалханоглу"],
+    "Ювентус": ["Душан Влахович", "Кенан Йылдыз", "Тён Копмейнерс", "Бремер"],
+    "Лацио": ["Тати Кастельянос", "Маттиа Дзакканьи", "Булайе Диа", "Маттео Гендузи"],
+    "Лечче": ["Никола Крстович", "Патрик Доргу", "Лассана Кулибали", "Владимиро Фальконе"],
+    "Милан": ["Рафаэл Леау", "Кристиан Пулишич", "Тео Эрнандес", "Альваро Мората"],
+    "Монца": ["Даниэль Мальдини", "Милан Джурич", "Маттео Пессина", "Стефано Турати"],
+    "Наполи": ["Хвича Кварацхелия", "Ромелу Лукаку", "Скотт Мактоминей", "Станислав Лоботка"],
+    "Парма": ["Деннис Ман", "Анж-Йоан Бонни", "Адриан Бернабе", "Зион Судзуки"],
+    "Рома": ["Артем Довбик", "Пауло Дибала", "Лоренцо Пеллегрини", "Миле Свилар"],
+    "Торино": ["Дуван Сапата", "Че Адамс", "Самуэле Риччи", "Ваня Милинкович-Савич"],
+    "Удинезе": ["Лоренцо Лукка", "Флориан Товен", "Санди Ловрич", "Мадука Окойе"],
+    "Венеция": ["Йоэль Похьянпало", "Гаэтано Ористанио", "Джанлука Бузио", "Филип Станкович"]
+  },
+  "Бундеслига": {
+    "Аугсбург": ["Филлип Тиц", "Алексис Клод-Морис", "Элвис Реджбечай", "Недилько Лабрович"],
+    "Унион Берлин": ["Бенедикт Холлербах", "Чон У Ён", "Рани Хедира", "Фредерик Рённов"],
+    "Бохум": ["Филипп Хофманн", "Мориц Брошински", "Матуш Беро", "Патрик Древес"],
+    "Вердер": ["Марвин Дукш", "Йенс Стаге", "Романо Шмид", "Михаэль Цеттерер"],
+    "Боруссия Дортмунд": ["Серу Гирасси", "Юлиан Брандт", "Карим Адейеми", "Грегор Кобель"],
+    "Айнтрахт Франкфурт": ["Омар Мармуш", "Уго Экитике", "Марио Гётце", "Кевин Трапп"],
+    "Фрайбург": ["Винченцо Грифо", "Рицу Доан", "Лукас Хёлер", "Ноа Атуболу"],
+    "Хайденхайм": ["Марвин Пирингер", "Пауль Ваннер", "Лео Скиенца", "Кевин Мюллер"],
+    "Хоффенхайм": ["Андрей Крамарич", "Адам Гложек", "Антон Штах", "Оливер Бауманн"],
+    "Хольштайн Киль": ["Сюто Матино", "Стивен Скрибски", "Льюис Холтби", "Тимон Вайнер"],
+    "РБ Лейпциг": ["Хави Симонс", "Беньямин Шешко", "Лои Опенда", "Петер Гулачи"],
+    "Байер Леверкузен": ["Флориан Вирц", "Виктор Бонифасе", "Гранит Джака", "Джереми Фримпонг"],
+    "Майнц": ["Йонатан Буркардт", "Ли Джэ Сон", "Надим Амири", "Робин Центнер"],
+    "Боруссия Мёнхенгладбах": ["Тим Кляйндинст", "Алассан Плеа", "Юлиан Вайгль", "Мориц Николас"],
+    "Бавария": ["Харри Кейн", "Джамал Мусиала", "Майкл Олисе", "Мануэль Нойер"],
+    "Санкт-Паули": ["Йоханнес Эггештайн", "Морган Гилавоги", "Джексон Ирвин", "Никола Василь"],
+    "Штутгарт": ["Дениз Ундав", "Эрмедин Демирович", "Энцо Мийо", "Александр Нюбель"],
+    "Вольфсбург": ["Мохамед Амура", "Йонас Винд", "Максимилиан Арнольд", "Камиль Грабара"]
+  },
+  "Лига 1": {
+    "Анже": ["Химед Абделли", "Эстебан Леполь", "Жан-Эд Аолу", "Яхья Фофана"],
+    "Осер": ["Хамед Траоре", "Гаэтан Перрен", "Лассин Синайоко", "Донован Леон"],
+    "Брест": ["Людовик Ажорк", "Ромен Дель Кастильо", "Пьер Леес-Мелу", "Марко Бизот"],
+    "Гавр": ["Абдулайе Туре", "Андре Айю", "Эммануэль Сабби", "Артур Десмас"],
+    "Ланс": ["М'Бала Нзола", "Флориан Сотока", "Анди Диуф", "Брис Самба"],
+    "Лилль": ["Джонатан Дэвид", "Эдон Жегрова", "Эйнджел Гомес", "Люка Шевалье"],
+    "Лион": ["Александр Ляказетт", "Райан Шерки", "Жорж Микаутадзе", "Лукас Перри"],
+    "Марсель": ["Мэйсон Гринвуд", "Адриен Рабьо", "Элье Ваи", "Херонимо Рульи"],
+    "Монако": ["Александр Головин", "Брель Эмболо", "Магнес Аклиуш", "Денис Закария"],
+    "Монпелье": ["Тежи Саванье", "Акор Адамс", "Вахби Хазри", "Бенжамен Лекомт"],
+    "Нант": ["Моузес Симон", "Маттис Аблин", "Педро Чиривелья", "Альбан Лафон"],
+    "Ницца": ["Эванн Гессан", "Жереми Бога", "Юссуфа Мукоко", "Марцин Булка"],
+    "ПСЖ": ["Усман Дембеле", "Брэдли Баркола", "Витинья", "Джанлуиджи Доннарумма"],
+    "Реймс": ["Кэйто Накамура", "Дзюня Ито", "Маршалл Мунетси", "Йеванн Диуф"],
+    "Ренн": ["Арно Калимуэндо", "Амин Гуири", "Людовик Блас", "Стив Манданда"],
+    "Сент-Этьен": ["Зурико Давиташвили", "Ибраим Сиссоко", "Матис Амугу", "Готье Ларсоннёр"],
+    "Страсбур": ["Эмануэль Эмега", "Андрей Сантос", "Дилан Баква", "Джордже Петрович"],
+    "Тулуза": ["Закария Абухляль", "Джошуа Кинг", "Венсан Сьерро", "Гийом Рест"]
+  }
+};
+let careerData = JSON.parse(localStorage.getItem('zfa_career_data')) || null;
+
+function el(tag, props, children) {
+  const n = document.createElement(tag);
+  if (props) Object.keys(props).forEach(k => { if (k.startsWith('on')) n[k] = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]); });
+  if (children) (Array.isArray(children) ? children : [children]).forEach(c => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return n;
+}
+
+function buildUI() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(el('div', { class: 'logo-box' }, [el('div', { class: 'logo-title' }, 'ZFA LEAGUE'), el('div', { class: 'logo-sub' }, 'Бот')]));
+
+  const sMain = el('div', { id: 'screen-main', class: 'screen active' }, [
+    el('div', { id: 'career-status', class: 'badge-info' }, 'Карьера не создана'),
+    el('button', { class: 'mc-btn', onclick: openSimMenu }, 'Симить'),
+    el('button', { class: 'mc-btn', onclick: openPlayersMenu }, 'игроков / обновить состав'),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-settings') }, 'Настройки'),
+    el('div', { class: 'row-btns' }, [el('button', { class: 'mc-btn', onclick: () => showScreen('screen-rules') }, 'правила'), el('button', { class: 'mc-btn', onclick: exitApp }, 'выйти')])
+  ]);
+
+  const sCarSel = el('div', { id: 'screen-career-select', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Создать новую карьеру'),
+      el('button', { class: 'mc-btn green', onclick: () => showScreen('screen-career-setup') }, 'Карьера за игрока'),
+      el('button', { class: 'mc-btn disabled', onclick: () => alert('Скоро!') }, 'Карьера за клуб (СКОРО)'),
+      el('button', { id: 'btn-continue', class: 'mc-btn', style: 'display:none', onclick: () => showScreen('screen-sim') }, 'Продолжить карьеру')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sCarSet = el('div', { id: 'screen-career-setup', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Настройка карьеры'),
+      el('label', null, 'Стартовый год:'),
+      el('select', { id: 'setup-year' }, [el('option', { value: '2025' }, '2025'), el('option', { value: '2026', selected: 'selected' }, '2026'), el('option', { value: '2027' }, '2027')]),
+      el('label', null, 'Название сохранения:'),
+      el('input', { type: 'text', id: 'setup-name', value: 'ZFA Season 1' }),
+      el('button', { class: 'mc-btn green', style: 'margin-top:10px', onclick: createCareer }, 'Начать карьеру')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-career-select') }, 'Назад')
+  ]);
+
+  const sSim = el('div', { id: 'screen-sim', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', { id: 'sim-header' }, 'Симуляция лиг'),
+      el('label', null, 'Выберите лигу:'),
+      el('select', { id: 'sim-league' }, [el('option', { value: 'АПЛ' }, 'АПЛ'), el('option', { value: 'Ла Лига' }, 'Ла Лига'), el('option', { value: 'Серия А' }, 'Серия А'), el('option', { value: 'Бундеслига' }, 'Бундеслига'), el('option', { value: 'Лига 1' }, 'Лига 1')]),
+      el('button', { class: 'mc-btn green', onclick: simulateMatchday }, 'Симулировать тур'),
+      el('div', { id: 'sim-output-area', style: 'display:none' }, [
+        el('div', { id: 'sim-result-text', class: 'result-box' }),
+        el('button', { class: 'mc-btn green', onclick: function() { copyText('sim-result-text', this); } }, 'Скопировать результаты')
+      ])
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sPlayers = el('div', { id: 'screen-players', class: 'screen' }, [
+    el('div', { id: 'no-career-warning', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Нет карьеры'),
+      el('p', { style: 'font-size:10px;line-height:1.6;text-align:center;margin-bottom:15px' }, 'Сначала создайте карьеру в Симить!'),
+      el('button', { class: 'mc-btn green', onclick: () => showScreen('screen-career-select') }, 'Создать карьеру')
+    ]),
+    el('div', { id: 'player-form-area', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Анкета игрока'),
+      el('label', null, 'Лига:'), el('select', { id: 'p-league', onchange: updateClubDropdown }),
+      el('label', null, 'Клуб:'), el('select', { id: 'p-club' }),
+      el('label', null, 'Имя:'), el('input', { type: 'text', id: 'p-name', placeholder: 'Алекс Хантер' }),
+      el('label', null, 'Возраст:'), el('input', { type: 'number', id: 'p-age', value: '18' }),
+      el('label', null, 'Страна:'), el('input', { type: 'text', id: 'p-country', placeholder: 'Россия' }),
+      el('label', null, 'Номер:'), el('input', { type: 'number', id: 'p-number', value: '10' }),
+      el('label', null, 'Позиция:'), el('select', { id: 'p-pos' }, [el('option', { value: 'Нападающий' }, 'Нападающий'), el('option', { value: 'Полузащитник' }, 'Полузащитник'), el('option', { value: 'Защитник' }, 'Защитник'), el('option', { value: 'Вратарь' }, 'Вратарь')]),
+      el('label', null, 'Стоимость:'), el('input', { type: 'text', id: 'p-price', value: '€25M' }),
+      el('label', null, 'Цель сезона:'), el('input', { type: 'text', id: 'p-goal', value: 'Выиграть Золотой мяч' }),
+      el('label', null, 'Фото игрока:'), el('input', { type: 'file', id: 'p-photo', accept: 'image/*' }),
+      el('button', { class: 'mc-btn green', style: 'margin-top:10px', onclick: addCustomPlayer }, 'Создать и поставить в клуб')
+    ]),
+    el('div', { id: 'player-card-result', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Игрок добавлен!'),
+      el('img', { id: 'res-player-img', class: 'player-preview-img' }),
+      el('div', { id: 'res-player-text', class: 'result-box' }),
+      el('button', { class: 'mc-btn green', onclick: function() { copyText('res-player-text', this); } }, 'Скопировать анкету'),
+      el('button', { class: 'mc-btn', onclick: resetPlayerForm }, 'Добавить еще')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const fileLoader = el('input', { type: 'file', id: 'account-file-input', accept: '.json', style: 'display:none', onchange: importAccountFile });
+
+  const sSettings = el('div', { id: 'screen-settings', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Аккаунт и Настройки'),
+      el('button', { class: 'mc-btn blue', onclick: exportAccountFile }, '💾 Скачать файл аккаунта'),
+      el('button', { class: 'mc-btn green', onclick: () => document.getElementById('account-file-input').click() }, '📂 Загрузить файл аккаунта'),
+      fileLoader,
+      el('button', { class: 'mc-btn red', style: 'margin-top:15px', onclick: resetAllData }, '🗑 Сбросить всю карьеру')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sRules = el('div', { id: 'screen-rules', class: 'screen' }, [
+    el('div', { class: 'panel' }, [el('h2', null, 'Правила'), el('p', { style: 'font-size:10px;line-height:1.7;color:#ddd' }, '1. Создайте карьеру. 2. Добавьте игрока в клуб. 3. Симулируйте 38 туров со всеми командами лиги! 4. В Настройках можно скачать файл аккаунта, чтобы не потерять прогресс.')]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  [sMain, sCarSel, sCarSet, sSim, sPlayers, sSettings, sRules].forEach(s => app.appendChild(s));
+  updateStatusBadge();
+}
+function saveCareer() { localStorage.setItem('zfa_career_data', JSON.stringify(careerData)); updateStatusBadge(); }
+
+function updateStatusBadge() {
+  const b = document.getElementById('career-status');
+  if (!b) return;
+  if (careerData) { b.innerText = 'Активна: ' + careerData.name + ' (' + careerData.year + ' г.) | Тур: ' + careerData.matchday + ' / 38'; b.style.color = '#55ff55'; }
+  else { b.innerText = 'Карьера не создана'; b.style.color = '#aaaaaa'; }
+}
+
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); updateStatusBadge(); }
+
+function openSimMenu() {
+  const btn = document.getElementById('btn-continue');
+  if (careerData) { btn.style.display = 'block'; document.getElementById('sim-header').innerText = careerData.name + ' (' + careerData.year + ')'; }
+  else { btn.style.display = 'none'; }
+  showScreen('screen-career-select');
+}
+
+function createCareer() {
+  const y = document.getElementById('setup-year').value;
+  const n = document.getElementById('setup-name').value.trim() || 'ZFA Career';
+  careerData = { name: n, year: y, matchday: 1, leagues: JSON.parse(JSON.stringify(DEFAULT_LEAGUES)) };
+  saveCareer();
+  document.getElementById('sim-header').innerText = careerData.name + ' (' + careerData.year + ')';
+  document.getElementById('sim-output-area').style.display = 'none';
+  showScreen('screen-sim');
+}
+
+function simulateMatchday() {
+  if (!careerData) return;
+  const l = document.getElementById('sim-league').value;
+  const clubs = careerData.leagues[l];
+  const names = Object.keys(clubs).sort(() => Math.random() - 0.5);
+  let rep = '🏆 ' + l.toUpperCase() + ' — ТУР ' + careerData.matchday + ' из 38 (' + careerData.year + ' г.)\n==============================\n\n';
+  for (let i = 0; i < names.length - 1; i += 2) rep += genMatch(names[i], names[i+1], clubs[names[i]], clubs[names[i+1]]);
+  if (careerData.matchday >= 38) {
+    rep += '🏁 СЕЗОН ' + careerData.year + ' ЗАВЕРШЕН (38/38 туров)!\nСледующий тур начнет ' + (Number(careerData.year) + 1) + ' год.\n';
+    careerData.matchday = 1; careerData.year = Number(careerData.year) + 1;
+  } else { careerData.matchday += 1; }
+  saveCareer();
+  document.getElementById('sim-header').innerText = careerData.name + ' (' + careerData.year + ')';
+  document.getElementById('sim-result-text').innerText = rep;
+  document.getElementById('sim-output-area').style.display = 'block';
+}
+
+function genMatch(hT, aT, hS, aS) {
+  const hG = Math.floor(Math.random() * 4), aG = Math.floor(Math.random() * 4);
+  let ev = [];
+  function pick(sq) { const c = sq.filter(p => p.includes('⭐')); return (c.length > 0 && Math.random() < 0.65) ? c[Math.floor(Math.random() * c.length)] : sq[Math.floor(Math.random() * sq.length)]; }
+  for (let g = 0; g < hG; g++) { const m = Math.floor(Math.random() * 89) + 1, sc = pick(hS), as = pick(hS); ev.push({ m, t: '⚽ ' + m + "' ГОЛ! " + sc + (sc !== as ? ' (ассист: ' + as + ')' : '') + ' [' + hT + ']' }); }
+  for (let g = 0; g < aG; g++) { const m = Math.floor(Math.random() * 89) + 1, sc = pick(aS), as = pick(aS); ev.push({ m, t: '⚽ ' + m + "' ГОЛ! " + sc + (sc !== as ? ' (ассист: ' + as + ')' : '') + ' [' + aT + ']' }); }
+  if (Math.random() < 0.75) { const m = Math.floor(Math.random() * 88) + 2, h = Math.random() < 0.5; ev.push({ m, t: (Math.random() < 0.15 ? '🟥 Красная ' : '🟨 Желтая ') + m + "' — " + pick(h ? hS : aS) + ' [' + (h ? hT : aT) + ']' }); }
+  if (Math.random() < 0.25) { const m = Math.floor(Math.random() * 80) + 5, h = Math.random() < 0.5; ev.push({ m, t: '🚑 ' + m + "' Травма! " + pick(h ? hS : aS) + ' [' + (h ? hT : aT) + ']' }); }
+  const mm = Math.floor(Math.random() * 85) + 3, mh = Math.random() < 0.5;
+  ev.push({ m: mm, t: '🔥 ' + mm + "' Опасный момент от " + pick(mh ? hS : aS) + ' [' + (mh ? hT : aT) + ']' });
+  ev.sort((a, b) => a.m - b.m);
+  let txt = '🏟 ' + hT + ' ' + hG + ' : ' + aG + ' ' + aT + '\n';
+  ev.forEach(e => { txt += '   ' + e.t + '\n'; });
+  return txt + '\n';
+}
+
+function openPlayersMenu() {
+  if (!careerData) { document.getElementById('no-career-warning').style.display = 'block'; document.getElementById('player-form-area').style.display = 'none'; document.getElementById('player-card-result').style.display = 'none'; }
+  else {
+    document.getElementById('no-career-warning').style.display = 'none'; document.getElementById('player-form-area').style.display = 'block'; document.getElementById('player-card-result').style.display = 'none';
+    const lS = document.getElementById('p-league'); lS.innerHTML = '';
+    Object.keys(careerData.leagues).forEach(l => lS.appendChild(el('option', { value: l }, l)));
+    updateClubDropdown();
+  }
+  showScreen('screen-players');
+}
+
+function updateClubDropdown() {
+  const l = document.getElementById('p-league').value, cS = document.getElementById('p-club'); cS.innerHTML = '';
+  Object.keys(careerData.leagues[l]).forEach(c => cS.appendChild(el('option', { value: c }, c)));
+}
+
+function addCustomPlayer() {
+  const l = document.getElementById('p-league').value, c = document.getElementById('p-club').value, name = document.getElementById('p-name').value.trim();
+  const age = document.getElementById('p-age').value.trim() || '18', country = document.getElementById('p-country').value.trim() || 'Не указана';
+  const num = document.getElementById('p-number').value.trim() || '10', pos = document.getElementById('p-pos').value;
+  const price = document.getElementById('p-price').value.trim() || '€10M', goal = document.getElementById('p-goal').value.trim() || 'Стать легендой';
+  const photo = document.getElementById('p-photo');
+  if (!name) { alert('Введите имя игрока!'); return; }
+  careerData.leagues[l][c].push('⭐ ' + name);
+  saveCareer();
+  document.getElementById('res-player-text').innerText = '🚨⭐ PLAYER ANNOUNCEMENT\nЗнакомьтесь с игроком, который готов оставить свой след в истории виртуального футбола!\n\n👤 Имя: ' + name + '\n🎂 Возраст: ' + age + '\n🌍 Страна: ' + country + '\n🏟 Клуб: ' + c + '\n👕 Номер: ' + num + '\n⚽ Позиция: ' + pos + '\n💎 Стоимость: ' + price + '\n📈 Цель сезона: ' + goal + '\n\n«Я пришёл не просто играть. Я пришёл побеждать».\n🔥 Следите за его карьерой — впереди большие события!';
+  const img = document.getElementById('res-player-img');
+  if (photo.files && photo.files) { const r = new FileReader(); r.onload = e => { img.src = e.target.result; img.style.display = 'block'; }; r.readAsDataURL(photo.files); }
+  else { img.style.display = 'none'; }
+  document.getElementById('player-form-area').style.display = 'none'; document.getElementById('player-card-result').style.display = 'block';
+}
+
+function resetPlayerForm() { document.getElementById('p-name').value = ''; document.getElementById('p-photo').value = ''; document.getElementById('player-card-result').style.display = 'none'; document.getElementById('player-form-area').style.display = 'block'; }
+
+function exportAccountFile() {
+  if (!careerData) { alert('Сначала создайте карьеру, чтобы сохранить её в файл!'); return; }
+  const dataStr = JSON.stringify(careerData, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'zfa_account_' + careerData.name.replace(/\s+/g, '_') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importAccountFile(event) {
+  const file = event.target.files;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && parsed.leagues && parsed.name) {
+        careerData = parsed;
+        saveCareer();
+        alert('✅ Аккаунт "' + careerData.name + '" успешно загружен!');
+        showScreen('screen-main');
+      } else {
+        alert('❌ Ошибка: неверный формат файла аккаунта.');
+      }
+    } catch (err) {
+      alert('❌ Не удалось прочитать файл.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function copyText(id, btn) {
+  const t = document.getElementById(id).innerText, ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+  if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+  if (btn) { const old = btn.innerText; btn.innerText = '✅ СКОПИРОВАНО!'; setTimeout(() => { btn.innerText = old; }, 2000); }
+}
+
+function resetAllData() { if (confirm('Удалить карьеру?')) { localStorage.removeItem('zfa_career_data'); careerData = null; updateStatusBadge(); showScreen('screen-main'); } }
+function exitApp() { if (tg && tg.close) tg.close(); else alert('Закрытие в Telegram.'); }
+
+buildUI();
+</script>
+</body>
+</html>
