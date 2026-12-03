@@ -432,6 +432,7 @@ function setupJoystick() {
   zone.addEventListener('touchmove', e => { if (active) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } });
   zone.addEventListener('touchend', () => { active = false; joyVec = { x: 0, y: 0 }; knob.style.left = '34px'; knob.style.top = '34px'; });
 }
+
 function launch3DMatch() {
   const p = myPlayerCareer, opp = p.nextOpp || 'Челси';
   const myNames = DEFAULT_LEAGUES[p.league][p.club] || ['Партнер 1', 'Партнер 2', 'Партнер 3'];
@@ -477,6 +478,89 @@ function playerAction(type) {
   else if (type === 'through') { const ang = Math.atan2((target.z + 18) - b.z, target.x - b.x); b.vx = Math.cos(ang) * 2.7; b.vz = Math.sin(ang) * 2.7; mState.goodPasses++; }
   else if (type === 'shoot') { const ang = Math.atan2(75 - b.z, ((Math.random() - 0.5) * 14) - b.x); const pwr = 3.1 + (myPlayerCareer.stats.sho - 65) * 0.04; b.vx = Math.cos(ang) * pwr; b.vz = Math.sin(ang) * pwr; }
 }
+
+function render3DFrame() {
+  if (!mState) return;
+  const cv = document.getElementById('game-canvas'); cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+
+  const me = mState.players[0], spd = (0.75 + (myPlayerCareer.stats.pace - 65) * 0.015) * (sprintOn ? 1.45 : 1);
+  me.x = Math.max(-44, Math.min(44, me.x + joyVec.x * spd));
+  me.z = Math.max(-68, Math.min(72, me.z - joyVec.y * spd));
+
+  const b = mState.ball;
+  mState.players.forEach(pl => {
+    if (pl.isMe) return;
+    if (b.owner === pl.id) {
+      pl.z += (pl.team === 'home' ? 1 : -1) * 0.55;
+      if (pl.team === 'home' && pl.z > 52 && Math.random() < 0.04) { mState.prevPasser = mState.lastPasser; mState.lastPasser = pl.id; b.owner = null; b.vx = (Math.random() - 0.5) * 1.2; b.vz = 2.9; }
+      else if (pl.team === 'away' && pl.z < -48 && Math.random() < 0.04) { b.owner = null; b.vx = (Math.random() - 0.5) * 1.2; b.vz = -2.9; }
+    } else {
+      const tx = b.x + (pl.id.charCodeAt(1) % 3 - 1) * 12, tz = b.z + (pl.team === 'home' ? -6 : 6);
+      pl.x += Math.sign(tx - pl.x) * 0.42; pl.z += Math.sign(tz - pl.z) * 0.42;
+    }
+  });
+
+  if (b.owner) {
+    const ow = mState.players.find(pl => pl.id === b.owner);
+    if (ow) { b.x = ow.x; b.z = ow.z + (ow.team === 'home' ? 2 : -2); }
+  } else {
+    b.x += b.vx; b.z += b.vz; b.vx *= 0.97; b.vz *= 0.97;
+    if (Math.abs(b.x) > 45) b.vx *= -0.8;
+    mState.players.forEach(pl => { if (Math.hypot(pl.x - b.x, pl.z - b.z) < 4.2 && Math.hypot(b.vx, b.vz) < 2.2) b.owner = pl.id; });
+  }
+
+  if (b.z > 74 && Math.abs(b.x) < 16) {
+    mState.hScore++;
+    if (mState.lastPasser === 'me') mState.myGoals++;
+    else if (mState.prevPasser === 'me') mState.myAssists++;
+    updateMatchHUD(); resetPositions();
+  } else if (b.z < -74 && Math.abs(b.x) < 16) { mState.aScore++; updateMatchHUD(); resetPositions(); }
+  else if (Math.abs(b.z) > 76) resetPositions();
+
+  function proj(x, z) { const d = (z + 80) / 160, sc = 0.48 + d * 0.52; return { sx: W / 2 + (x / 46) * (W * 0.46) * sc, sy: H * 0.16 + d * (H * 0.68), sc }; }
+
+  ctx.fillStyle = '#0c3b18'; ctx.fillRect(0, 0, W, H);
+  const tl = proj(-46, 75), tr = proj(46, 75), br = proj(46, -75), bl = proj(-46, -75);
+  ctx.fillStyle = '#166b2b'; ctx.beginPath(); ctx.moveTo(tl.sx, tl.sy); ctx.lineTo(tr.sx, tr.sy); ctx.lineTo(br.sx, br.sy); ctx.lineTo(bl.sx, bl.sy); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+  const ml = proj(-46, 0), mr = proj(46, 0); ctx.beginPath(); ctx.moveTo(ml.sx, ml.sy); ctx.lineTo(mr.sx, mr.sy); ctx.stroke();
+
+  const gl1 = proj(-15, 75), gr1 = proj(15, 75); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(gl1.sx, gl1.sy - 18, gr1.sx - gl1.sx, 18);
+  const gl2 = proj(-15, -75), gr2 = proj(15, -75); ctx.strokeRect(gl2.sx, gl2.sy - 24, gr2.sx - gl2.sx, 24);
+
+  const sorted = [...mState.players].sort((a, c) => c.z - a.z), hKit = getKit(mState.home), aKit = getKit(mState.away);
+  sorted.forEach(pl => {
+    const p2 = proj(pl.x, pl.z), s = p2.sc * 22, kit = pl.team === 'home' ? hKit : aKit;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(p2.sx, p2.sy, s * 0.5, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = kit[1]; ctx.fillRect(p2.sx - s * 0.3, p2.sy - s * 0.6, s * 0.6, s * 0.4);
+    ctx.fillStyle = kit[0]; ctx.fillRect(p2.sx - s * 0.35, p2.sy - s * 1.2, s * 0.7, s * 0.65);
+    ctx.fillStyle = pl.isMe ? myPlayerCareer.avatar.skin : '#f1c27d'; ctx.beginPath(); ctx.arc(p2.sx, p2.sy - s * 1.45, s * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pl.isMe ? myPlayerCareer.avatar.hair : '#221100'; ctx.beginPath(); ctx.arc(p2.sx, p2.sy - s * 1.52, s * 0.28, Math.PI, Math.PI * 2); ctx.fill();
+    if (pl.isMe) { ctx.fillStyle = '#ffff55'; ctx.beginPath(); ctx.moveTo(p2.sx, p2.sy - s * 1.9); ctx.lineTo(p2.sx - 5, p2.sy - s * 2.2); ctx.lineTo(p2.sx + 5, p2.sy - s * 2.2); ctx.fill(); }
+    ctx.fillStyle = '#fff'; ctx.font = '8px monospace'; ctx.textAlign = 'center'; ctx.fillText(pl.name.split(' ')[0], p2.sx, p2.sy + 10);
+  });
+
+  const bp = proj(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bp.sx, bp.sy - 4, 5 * bp.sc, 0, Math.PI * 2); ctx.fill();
+  mLoop = requestAnimationFrame(render3DFrame);
+}
+
+function resetPositions() { mState.ball = { x: 0, z: 0, vx: 0, vz: 0, owner: 'me' }; mState.players[0].x = 0; mState.players[0].z = -10; }
+function toggleMatchSettings() { const mod = document.getElementById('match-settings-modal'); mod.style.display = mod.style.display === 'block' ? 'none' : 'block'; }
+function skipMatchToEnd() { mState.hScore += Math.floor(Math.random() * 2); mState.aScore += Math.floor(Math.random() * 2); if (Math.random() < 0.45) mState.myGoals++; finish3DMatch(); }
+
+function finish3DMatch() {
+  clearInterval(mTimerInt); cancelAnimationFrame(mLoop);
+  document.getElementById('match-fullscreen').style.display = 'none';
+  const p = myPlayerCareer; p.goals += mState.myGoals; p.assists += mState.myAssists; p.matchNum++;
+  const dTrust = (mState.myGoals * 6) + (mState.myAssists * 4) + (mState.goodPasses > 1 ? 3 : -2) + (mState.hScore > mState.aScore ? 4 : -2);
+  p.trust = Math.max(10, Math.min(100, p.trust + dTrust));
+  if (mState.myGoals > 0) p.ovr = Math.min(99, p.ovr + 1);
+  localStorage.setItem('zfa_3d_player', JSON.stringify(p));
+  alert('🏁 МАТЧ ОКОНЧЕН!\n' + mState.home + ' ' + mState.hScore + ' : ' + mState.aScore + ' ' + mState.away + '\nТвои голы: ' + mState.myGoals + ' | Ассисты: ' + mState.myAssists + '\nДоверие тренера: ' + p.trust + '%');
+  mState = null; updatePlayerHub(); showScreen('screen-player-hub');
+}
+
 function initLeagueStats(lObj) {
   const s = {};
   Object.keys(lObj).forEach(l => {
