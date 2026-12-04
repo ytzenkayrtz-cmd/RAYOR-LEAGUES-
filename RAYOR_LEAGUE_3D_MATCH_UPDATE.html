@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RAYOR LEAGUE — 3D Winter</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Press Start 2P', monospace; user-select: none; -webkit-tap-highlight-color: transparent; }
+body { background: #08121e; background-image: radial-gradient(circle at top, #1b3654 0%, #050a12 100%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+.snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(3px 3px at 80px 50px, #bceeff, transparent), radial-gradient(2px 2px at 140px 90px, #fff, transparent); background-size: 160px 160px; animation: sf 4s linear infinite; }
+@keyframes sf { 0% { background-position: 0 0; } 100% { background-position: 40px 160px; } }
+.garland { width: 100%; text-align: center; font-size: 14px; letter-spacing: 6px; padding: 8px 0; background: rgba(0,0,0,0.4); border-bottom: 2px solid #2b4c6f; z-index: 10; animation: blink 1.2s infinite alternate; }
+@keyframes blink { from { opacity: 0.7; } to { opacity: 1; text-shadow: 0 0 8px #ffdd55; } }
+.container { width: 100%; max-width: 480px; padding: 15px; z-index: 10; display: flex; flex-direction: column; align-items: center; }
+.logo-box { position: relative; margin: 15px 0 24px 0; text-align: center; }
+.logo-title { font-size: 21px; color: #e0f5ff; text-shadow: 0 3px 0 #3c6e8f, 0 6px 0 #1e3b50, 3px 8px 12px #000; line-height: 1.4; }
+.logo-sub { color: #55ffff; font-size: 11px; margin-top: 6px; text-shadow: 0 0 8px #00ffff; }
+.mc-btn { width: 100%; background: #324a63; color: #fff; border: 3px solid #08111a; box-shadow: inset 3px 3px 0 #5b7fa3, inset -3px -3px 0 #1d2c3b; padding: 14px 10px; font-size: 10.5px; text-align: center; text-shadow: 2px 2px 0 #0d1620; cursor: pointer; margin-bottom: 11px; line-height: 1.4; }
+.mc-btn:active { transform: scale(0.98); background: #26394d; }
+.mc-btn.disabled { background: #1c2530; color: #5f7082; cursor: not-allowed; box-shadow: inset 2px 2px 0 #2a3645; }
+.mc-btn.green { background: #216138; box-shadow: inset 3px 3px 0 #3ca160, inset -3px -3px 0 #11361e; }
+.mc-btn.red { background: #7a2626; box-shadow: inset 3px 3px 0 #a83838, inset -3px -3px 0 #4a1414; }
+.mc-btn.blue { background: #1d5685; box-shadow: inset 3px 3px 0 #3888c7, inset -3px -3px 0 #0e2e4a; }
+.mc-btn.gold { background: #8a6512; box-shadow: inset 3px 3px 0 #cfa029, inset -3px -3px 0 #4d3708; }
+.row-btns { display: flex; width: 100%; gap: 10px; }
+.row-btns .mc-btn { width: 50%; }
+.screen { display: none; width: 100%; flex-direction: column; align-items: center; }
+.screen.active { display: flex; }
+.panel { width: 100%; background: rgba(13, 24, 36, 0.94); border: 3px solid #4d7fa8; box-shadow: 0 0 15px rgba(85,255,255,0.15); padding: 14px; margin-bottom: 14px; }
+h2 { font-size: 12px; color: #70ffff; text-shadow: 2px 2px 0 #000; margin-bottom: 12px; text-align: center; line-height: 1.5; }
+label { display: block; font-size: 9.5px; color: #b8d8f0; margin: 9px 0 4px 0; }
+input, select, textarea { width: 100%; background: #060c14; color: #fff; border: 2px solid #4d7fa8; padding: 9px; font-size: 10px; outline: none; margin-bottom: 6px; }
+.result-box { background: #04080d; border: 2px solid #3a6080; padding: 10px; font-size: 9px; line-height: 1.6; white-space: pre-wrap; color: #e6f4ff; max-height: 300px; overflow-y: auto; margin-bottom: 10px; user-select: text; }
+.player-preview-img { width: 110px; height: 110px; object-fit: cover; border: 3px solid #70ffff; display: block; margin: 0 auto 10px auto; }
+.badge-info { font-size: 9px; color: #70ffff; margin-bottom: 12px; text-align: center; line-height: 1.5; }
+.squad-item { display: flex; justify-content: space-between; align-items: center; background: #071019; border: 1px solid #325473; padding: 7px; margin-bottom: 5px; font-size: 9px; }
+.del-mini { background: #8a2424; color: #fff; border: none; padding: 5px 8px; font-size: 9px; cursor: pointer; }
+.stat-row { display: flex; justify-content: space-between; align-items: center; background: #081320; border: 1px solid #3a6080; padding: 8px; margin-bottom: 6px; font-size: 9.5px; }
+.pt-btn { background: #216138; color: #fff; border: 2px solid #000; padding: 5px 9px; font-size: 10px; cursor: pointer; }
+.pt-btn.minus { background: #7a2626; }
+#match-fullscreen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #061209; z-index: 100; display: none; flex-direction: column; }
+.match-hud { display: flex; justify-content: space-between; align-items: center; background: rgba(10, 20, 32, 0.95); border-bottom: 2px solid #4d7fa8; padding: 8px 10px; font-size: 9px; z-index: 105; }
+.team-badge { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; vertical-align: middle; margin: 0 4px; }
+#game-canvas { width: 100%; flex: 1; min-height:0; display:block; touch-action:none; background:#102a18; }
+.controls-overlay { position: fixed; bottom: 12px; left: 0; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 14px; pointer-events: none; z-index: 110; }
+#joy-zone { width: 116px; height: 116px; flex: 0 0 116px; border-radius: 50%; background: rgba(255,255,255,.13); border: 2px solid rgba(112,255,255,.62); position: relative; pointer-events: auto; touch-action: none; box-shadow: inset 0 0 18px rgba(112,255,255,.12),0 3px 14px #0008; }
+#joy-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(112,255,255,.82); border: 2px solid #fff; position: absolute; top: 32px; left: 32px; pointer-events: none; box-shadow: 0 2px 9px #0009; }
+.action-grid { display: grid; grid-template-columns: repeat(2, 66px); grid-auto-rows: 66px; gap: 7px; pointer-events: auto; align-items:center; justify-content:center; }
+.act-btn { width:66px; height:66px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:rgba(25,45,68,.94); color:#fff; border:2px solid #70ffff; font-size:8px; line-height:1.15; text-align:center; border-radius:50%; touch-action:manipulation; user-select:none; -webkit-user-select:none; box-shadow:0 3px 10px #0009,inset 0 0 9px #ffffff12; }
+.act-btn:active,.act-btn.pressed { background:#216138; transform:scale(.94); }
+.act-btn .act-icon { font-size:20px; line-height:1; }
+.act-btn.shoot { border-color:#ff6666; background:rgba(110,25,25,.96); }
+.act-btn.ask { border-color:#ffff55; color:#ffff8a; grid-column:span 2; justify-self:center; }
+#match-settings-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 88%; max-width: 360px; background: #0d1824; border: 3px solid #70ffff; padding: 16px; z-index: 130; display: none; }
+
+/* Дополнения: сохранён исходный пиксельный зимний стиль */
+.mc-btn:focus-visible,.act-btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid #ffff55; outline-offset:2px; }
+#game-canvas { image-rendering:auto; will-change:contents; }
+.act-btn { cursor:pointer; transition:transform .07s ease,background .07s ease; touch-action:none; -webkit-touch-callout:none; }
+.act-btn:focus { outline:2px solid #fff; outline-offset:2px; }
+#game-canvas { pointer-events:none; }
+#joy-zone,#joy-knob { will-change:transform,left,top; }
+.match-hud { flex-shrink:0; }
+.screen, .panel { min-width:0; }
+.reward-row { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#071320; border:1px solid #3a6080; padding:9px; margin:7px 0; font-size:9px; line-height:1.5; }
+.reward-row.claimed { opacity:.58; }
+.small-note { font-size:9px; line-height:1.6; color:#b8d8f0; text-align:center; }
+.daily-calendar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0; }
+.day-card { min-height:58px; padding:7px 3px; border:2px solid #355a78; background:#0a1724; color:#dceeff; font-size:8px; line-height:1.45; text-align:center; }
+.day-card.today { border-color:#70ffff; background:#17415a; box-shadow:0 0 8px #2c9fba; }
+.day-card.special { border-color:#d6a93c; color:#ffe28a; }
+.day-card.claimed { opacity:.55; border-color:#3ca160; }
+.day-card.missed { opacity:.35; }
+.pass-tabs { display:flex; gap:7px; width:100%; margin:8px 0 12px; }
+.pass-tabs .mc-btn { font-size:8px; padding:10px 5px; margin:0; }
+.pass-track-note { font-size:8px; line-height:1.6; color:#c6def2; text-align:center; margin-bottom:9px; }
+.sim-mode-card { text-align:left; line-height:1.7; }
+.reward-row span { white-space:pre-line; }
+
+#match-fullscreen { height:100dvh; }
+@media (max-width:380px) { .controls-overlay{padding:0 9px;bottom:10px;} #joy-zone{width:102px;height:102px;flex-basis:102px;} #joy-knob{top:26px;left:26px;} .action-grid{grid-template-columns:repeat(2,60px);grid-auto-rows:60px;gap:5px;} .act-btn{width:60px;height:60px;font-size:7px;} .act-btn .act-icon{font-size:18px;} }
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<div class="garland">🔴🟡🔵🟢🔴🟡🔵🟢</div>
+<div id="app" class="container"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.expand(); tg.ready(); }
+
+const TEAM_COLORS = {
+  "Арсенал": ["#ef0107", "#ffffff"], "Челси": ["#034694", "#ffffff"], "Ливерпуль": ["#c8102e", "#f6eb61"],
+  "Манчестер Сити": ["#6cabdd", "#ffffff"], "Манчестер Юнайтед": ["#da291c", "#000000"], "Тоттенхэм": ["#ffffff", "#132257"],
+  "Реал Мадрид": ["#ffffff", "#febe10"], "Барселона": ["#a50044", "#004d98"], "Атлетико": ["#cb3524", "#ffffff"],
+  "Бавария": ["#dc052d", "#ffffff"], "Байер": ["#e32221", "#000000"], "Боруссия Д": ["#fde100", "#000000"],
+  "Интер": ["#010e80", "#000000"], "Милан": ["#fb090b", "#000000"], "Ювентус": ["#ffffff", "#000000"],
+  "Наполи": ["#12a0d7", "#ffffff"], "ПСЖ": ["#004170", "#da291c"], "Монако": ["#e51b24", "#ffffff"]
+};
+function getKit(club) { return TEAM_COLORS[club] || ["#2b72b8", "#ffffff"]; }
+const DEFAULT_LEAGUES = {
+  "Лига Чемпионов": {
+    "Реал Мадрид": ["Мбаппе", "Винисиус", "Беллингем", "Вальверде"], "Манчестер Сити": ["Холанд", "Фоден", "Де Брёйне", "Родри"],
+    "Бавария": ["Харри Кейн", "Мусиала", "Олисе", "Киммих"], "Барселона": ["Ламин Ямаль", "Левандовски", "Рафинья", "Педри"],
+    "Ливерпуль": ["Салах", "Луис Диас", "Мак Аллистер", "Ван Дейк"], "Арсенал": ["Сака", "Эдегор", "Деклан Райс", "Хаверц"],
+    "Интер": ["Лаутаро", "Тюрам", "Барелла", "Чалханоглу"], "ПСЖ": ["Дембеле", "Баркола", "Витинья", "Хакими"]
+  },
+  "АПЛ": {
+    "Арсенал": ["Сака", "Эдегор", "Деклан Райс", "Хаверц"], "Челси": ["Коул Палмер", "Джексон", "Энцо", "Кайседо"],
+    "Ливерпуль": ["Салах", "Луис Диас", "Мак Аллистер", "Ван Дейк"], "Манчестер Сити": ["Холанд", "Фоден", "Де Брёйне", "Родри"],
+    "Манчестер Юнайтед": ["Бруну", "Рэшфорд", "Гарначо", "Майну"], "Тоттенхэм": ["Сон Хын Мин", "Мэддисон", "Кулусевски", "Соланке"]
+  },
+  "Ла Лига": {
+    "Реал Мадрид": ["Мбаппе", "Винисиус", "Беллингем", "Вальверде"], "Барселона": ["Ламин Ямаль", "Левандовски", "Рафинья", "Педри"],
+    "Атлетико": ["Гризманн", "Альварес", "Де Пауль", "Облак"], "Атлетик": ["Нико Уильямс", "Иньяки", "Сансет", "Вивиан"]
+  },
+  "Серия А": {
+    "Интер": ["Лаутаро", "Тюрам", "Барелла", "Чалханоглу"], "Милан": ["Леау", "Пулишич", "Тео Эрнандес", "Мората"],
+    "Ювентус": ["Влахович", "Йылдыз", "Копмейнерс", "Бремер"], "Наполи": ["Хвича", "Лукаку", "Мактоминей", "Лоботка"]
+  },
+  "Бундеслига": {
+    "Бавария": ["Харри Кейн", "Мусиала", "Олисе", "Киммих"], "Байер": ["Вирц", "Бонифасе", "Джака", "Фримпонг"],
+    "Боруссия Д": ["Гирасси", "Брандт", "Адейеми", "Кобель"], "Лейпциг": ["Хави Симонс", "Шешко", "Опенда", "Гулачи"]
+  },
+  "Лига 1": {
+    "ПСЖ": ["Дембеле", "Баркола", "Витинья", "Хакими"], "Монако": ["Головин", "Эмболо", "Аклиуш", "Закария"],
+    "Марсель": ["Гринвуд", "Рабьо", "Ваи", "Рульи"], "Лилль": ["Дэвид", "Жегрова", "Гомес", "Шевалье"]
+  }
+};
+
+// Два независимых набора данных: основной вымышленный и REAL PACK.
+const MAIN_PACK = {
+  "North League": {
+    "North Wolves": ["Alex Frost","Daniel Stone","Leo Carter","Mason Reed","Noah Blake","Ethan Cole","Ryan Vale","Oliver West","Jack Rivers","Lucas Gray","Adam Knight"],
+    "Blue Harbor": ["Max River","Eli Storm","Theo Park","Finn Brooks","Sam Winter","Ben Lake","Kai Morgan","Liam Fox","Ari Stone","Jay Miles","Nico Hart"],
+    "Red Valley": ["Milo King","Oscar Hill","Evan Snow","Arlo Dean","Jude Cross","Toby Lane","Ezra Wood","Ira Bell","Cole Nash","Rory Pike","Drew Ford"],
+    "Golden City": ["Aiden Ray","Caleb Moon","Logan Reed","Levi Shaw","Owen Banks","Hugo Vale","Elliot Moss","Felix Ward","Mika Cole","Ruben Frost","Tate Green"]
+  },
+  "East League": {
+    "East Falcons": ["Anton Vale","Maks Reed","Ilya Stone","Dani Frost","Artem Cole","Nikita Gray","Roma West","Sasha Hill","Vlad Rivers","Misha King","Yuri Fox"],
+    "Metro Stars": ["Mark Snow","Denis Hart","Tim Blake","Pavel Wood","Kirill Lane","Gleb Nash","Egor Ford","Vanya Pike","Oleg Bell","Stas Dean","Maksim Ward"],
+    "River Athletic": ["Leo Banks","Noel Green","Ivan Moon","Alex Moss","Dima Ray","Milan Shaw","Arsen Park","Yanis Brooks","Tima Lake","Kamil Morgan","Rami Knight"],
+    "Silver Rangers": ["Dan Cole","Max West","Eli Gray","Tom Vale","Niko Stone","Ben Frost","Ari Reed","Sam Hill","Jude Rivers","Kai Fox","Omar King"]
+  }
+};
+const REAL_PACK = {
+  "АПЛ": {
+    "Арсенал": ["David Raya","William Saliba","Cristhian Mosquera","Ben White","Piero Hincapie","Gabriel Magalhaes","Bukayo Saka","Martin Odegaard","Eberechi Eze","Jurrien Timber","Viktor Gyokeres"],
+    "Астон Вилла": [], "Борнмут": [], "Брентфорд": [], "Брайтон": [], "Челси": [],
+    "Ковентри Сити": [], "Кристал Пэлас": [], "Эвертон": [], "Фулхэм": [], "Халл Сити": [],
+    "Ипсвич Таун": [], "Лидс Юнайтед": [], "Ливерпуль": [],
+    "Манчестер Сити": ["Gianluigi Donnarumma","Ruben Dias","Elliot Anderson","Marc Guehi","Iliman Ndiaye","Mateo Kovacic","Erling Haaland","Rayan Cherki","Jeremy Doku","Phil Foden","Antoine Semenyo"],
+    "Манчестер Юнайтед": [], "Ньюкасл Юнайтед": [], "Ноттингем Форест": [], "Сандерленд": [], "Тоттенхэм": []
+  },
+  "Ла Лига": {
+    "Атлетик Бильбао": [], "Атлетико Мадрид": [], "Осасуна": [], "Сельта": [], "Алавес": [], "Эльче": [],
+    "Барселона": ["Joan Garcia","Joao Cancelo","Alejandro Balde","Pau Cubarsi","Gavi","Fermin Lopez","Pedri","Lamine Yamal","Raphinha","Ferran Torres","Robert Lewandowski"],
+    "Хетафе": [], "Леванте": [], "Малага": [], "Расинг Сантандер": [], "Райо Вальекано": [],
+    "Депортиво": [], "Эспаньол": [], "Реал Бетис": [],
+    "Реал Мадрид": ["Thibaut Courtois","Raul Asencio","Eder Militao","Dean Huijsen","Jude Bellingham","Eduardo Camavinga","Vinicius Junior","Federico Valverde","Endrick","Kylian Mbappe","Arda Guler"],
+    "Реал Сосьедад": [], "Севилья": [], "Валенсия": [], "Вильярреал": []
+  },
+  "Серия А": {
+    "Аталанта": [], "Болонья": [], "Кальяри": [], "Комо": [], "Фиорентина": [], "Фрозиноне": [], "Дженоа": [],
+    "Интер": [], "Ювентус": [], "Лацио": [], "Лечче": [], "Милан": [], "Монца": [], "Наполи": [],
+    "Парма": [], "Рома": [], "Сассуоло": [], "Торино": [], "Удинезе": [], "Венеция": []
+  },
+  "Бундеслига": {
+    "Бавария": [], "Боруссия Дортмунд": [], "РБ Лейпциг": [], "Штутгарт": [], "Хоффенхайм": [],
+    "Байер Леверкузен": [], "Фрайбург": [], "Айнтрахт Франкфурт": [], "Аугсбург": [], "Майнц": [],
+    "Унион Берлин": [], "Боруссия Менхенгладбах": [], "Гамбург": [], "Кёльн": [], "Вердер": [],
+    "Шальке 04": [], "Эльферсберг": [], "Падерборн": []
+  },
+  "Лига 1": {
+    "Анже": [], "Осер": [], "Брест": [], "Гавр": [], "Ле-Ман": [], "Ланс": [], "Лилль": [], "Лорьян": [],
+    "Монако": [], "Ницца": [], "Лион": [], "Марсель": [], "Париж": [], "Пари Сен-Жермен": [],
+    "Ренн": [], "Страсбур": [], "Тулуза": [], "Труа": []
+  }
+};
+// Официальные эмблемы клубов: Wikimedia Commons (через Special:FilePath). Для клубов без проверенного файла остаётся аккуратный значок с инициалами.
+const REAL_BADGE_FILES = {
+  "Арсенал":"Arsenal_FC.svg", "Астон Вилла":"Aston_Villa_FC_crest_(2023).svg", "Борнмут":"AFC_Bournemouth_(2013).svg",
+  "Брентфорд":"Brentford_FC_crest.svg", "Брайтон":"Brighton_%26_Hove_Albion_logo.svg", "Челси":"Chelsea_FC.svg",
+  "Кристал Пэлас":"Crystal_Palace_FC_logo_(2022).svg", "Эвертон":"Everton_FC_logo.svg", "Фулхэм":"Fulham_FC_(shield).svg",
+  "Ливерпуль":"Liverpool_FC.svg", "Манчестер Сити":"Manchester_City_FC_badge.svg", "Манчестер Юнайтед":"Manchester_United_FC_crest.svg",
+  "Ньюкасл Юнайтед":"Newcastle_United_Logo.svg", "Ноттингем Форест":"Nottingham_Forest_F.C._logo.svg", "Сандерленд":"Sunderland_A.F.C._Logo.svg",
+  "Тоттенхэм":"Tottenham_Hotspur.svg", "Лидс Юнайтед":"Leeds_United_F.C._logo.svg",
+  "Реал Мадрид":"Real_Madrid_CF.svg", "Барселона":"FC_Barcelona_(crest).svg", "Атлетико Мадрид":"Atlético_Madrid_crest.svg",
+  "Атлетик Бильбао":"Athletic_Club_Bilbao_logo.svg", "Реал Бетис":"Real_Betis_logo.svg", "Севилья":"Sevilla_FC_logo.svg",
+  "Валенсия":"Valencia_CF_Logo.svg", "Вильярреал":"Villarreal_CF_Logo.svg", "Бавария":"FC_Bayern_München_logo_(2017).svg",
+  "Боруссия Дортмунд":"Borussia_Dortmund_logo.svg", "РБ Лейпциг":"RB_Leipzig_2014_logo.svg", "Байер Леверкузен":"Bayer_04_Leverkusen_logo.svg",
+  "Штутгарт":"VfB_Stuttgart_1893_Logo.svg", "Айнтрахт Франкфурт":"Eintracht_Frankfurt_Logo.svg", "Фрайбург":"SC_Freiburg_logo.svg",
+  "Интер":"Inter_Milan.svg", "Ювентус":"Juventus_FC_2017_logo.svg", "Милан":"AC_Milan_logo.svg", "Наполи":"SSC_Napoli.svg",
+  "Рома":"AS_Roma_Logo_2017.svg", "Аталанта":"Atalanta_BC_logo.svg", "Пари Сен-Жермен":"Paris_Saint-Germain_F.C..svg",
+  "Марсель":"Olympique_de_Marseille_logo.svg", "Монако":"AS_Monaco_FC.svg", "Лион":"Olympique_Lyonnais_logo.svg", "Лилль":"LOSC_Lille_logo.svg"
+};
+function getRealBadgeUrl(club) {
+  const file = REAL_BADGE_FILES[club];
+  return file ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) : '';
+}
+
+const PACK_BADGES = {
+  "Арсенал":"ARS", "Манчестер Сити":"MCI", "Реал Мадрид":"RMA", "Барселона":"FCB",
+  "North Wolves":"NW", "Blue Harbor":"BH", "Red Valley":"RV", "Golden City":"GC",
+  "East Falcons":"EF", "Metro Stars":"MS", "River Athletic":"RA", "Silver Rangers":"SR"
+};
+let activeGamePack = (localStorage.getItem('rayor_game_pack') === 'real') ? 'real' : 'main';
+function applyGamePackData(pack) {
+  const chosen = pack === 'real' ? 'real' : 'main';
+  const source = chosen === 'real' ? REAL_PACK : MAIN_PACK;
+  Object.keys(DEFAULT_LEAGUES).forEach(k => delete DEFAULT_LEAGUES[k]);
+  Object.entries(source).forEach(([league, clubs]) => { DEFAULT_LEAGUES[league] = JSON.parse(JSON.stringify(clubs)); });
+  activeGamePack = chosen;
+  return chosen;
+}
+function setGamePack(pack, quiet=false) {
+  const chosen = pack === 'real' ? 'real' : 'main';
+  try { localStorage.setItem('rayor_game_pack', chosen); } catch (e) { console.warn('Не удалось сохранить выбранный пак', e); }
+  applyGamePackData(chosen);
+  const label = document.getElementById('active-pack-label');
+  if (label) label.innerText = chosen === 'real' ? 'Активен REAL PACK • выбор сохранён на этом устройстве' : 'Активен Основной Пак • выбор сохранён на этом устройстве';
+  const preview = document.getElementById('pack-preview');
+  if (preview) renderPackPreview();
+  if (!quiet) alert(chosen === 'real' ? 'REAL PACK выбран и сохранён. Он останется активным после выхода из настроек и перезапуска игры.' : 'Основной Пак выбран и сохранён.');
+}
+function openSettingsScreen() {
+  const saved = localStorage.getItem('rayor_game_pack');
+  applyGamePackData(saved === 'real' ? 'real' : 'main');
+  showScreen('screen-settings');
+  const label = document.getElementById('active-pack-label');
+  if (label) label.innerText = activeGamePack === 'real' ? 'Активен REAL PACK • выбор сохранён на этом устройстве' : 'Активен Основной Пак • выбор сохранён на этом устройстве';
+  renderPackPreview();
+}
+
+function renderPackPreview() {
+  const box = document.getElementById('pack-preview'); if (!box) return;
+  box.innerHTML = '';
+  Object.entries(DEFAULT_LEAGUES).forEach(([league, clubs]) => {
+    const h = el('div', { style:'font-size:9px;color:#70ffff;margin:10px 0 5px' }, league);
+    box.appendChild(h);
+    Object.entries(clubs).forEach(([club, roster]) => {
+      const colors = getKit(club), short = PACK_BADGES[club] || club.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+      let badge = el('div', { style:`width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:linear-gradient(135deg,${colors[0]},${colors[1]});color:${colors[0]==='#ffffff'?'#111':'#fff'};border:1px solid #fff;font-size:8px;font-weight:bold;text-shadow:0 1px 2px #000` }, short);
+      const logoUrl = activeGamePack === 'real' ? getRealBadgeUrl(club) : '';
+      if (logoUrl) {
+        const fallbackBadge = badge;
+        const img = el('img', { src:logoUrl, alt:'Эмблема '+club, style:'width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px;padding:2px' });
+        img.onerror = () => { img.replaceWith(fallbackBadge); };
+        badge = img;
+      }
+      const rosterLabel = roster.length ? roster.length + ' игроков в составе' : 'Состав пока не заполнен';
+      box.appendChild(el('div', { style:'display:flex;align-items:center;gap:9px;background:#071320;border:1px solid #355a78;padding:7px;margin:5px 0;font-size:9px;line-height:1.5' }, [badge, el('div', null, [el('b', null, club), el('div', { style:'color:#b8d8f0;font-size:8px' }, rosterLabel)])]));
+    });
+  });
+}
+
+
+let careerData = safeLoad('zfa_career_data', null);
+let myPlayerCareer = safeLoad('zfa_3d_player', null);
+let skillPoints = 10;
+let statsAlloc = { pace: 65, sho: 65, pas: 65, dri: 65 };
+let avatarCfg = { skin: '#f1c27d', hair: '#221100', style: 'bangs', rot: 0 };
+let coachCareer = safeLoad('zfa_coach_career', null);
+let seasonData = safeLoad('zfa_season_data', { xp: 0, claimed: [], inventory: [] });
+if (!Array.isArray(seasonData.claimed)) seasonData.claimed = [];
+if (!Array.isArray(seasonData.inventory)) seasonData.inventory = [];
+if (!Array.isArray(seasonData.freeClaimed)) seasonData.freeClaimed = seasonData.claimed.slice();
+if (!Array.isArray(seasonData.paidClaimed)) seasonData.paidClaimed = [];
+if (typeof seasonData.winterPassActive !== 'boolean') seasonData.winterPassActive = false;
+let seasonPassView = 'free';
+let redeemedGameCodes = safeLoad('rayor_redeemed_codes', []);
+if (!Array.isArray(redeemedGameCodes)) redeemedGameCodes = [];
+// EZCODE теперь только открывает экран пропуска и не считается одноразовой наградой.
+redeemedGameCodes = redeemedGameCodes.filter(code => code !== 'EZCODE');
+localStorage.setItem('rayor_redeemed_codes', JSON.stringify(redeemedGameCodes));
+let simCareerType = 'Игрока';
+let releaseEvent = safeLoad('zfa_release_event', { tasks: 0, claimed: false, claimedDays: [] });
+if (!Array.isArray(releaseEvent.claimedDays)) releaseEvent.claimedDays = [];
+function safeLoad(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; } }
+function saveSeason() { localStorage.setItem('zfa_season_data', JSON.stringify(seasonData)); }
+function saveReleaseEvent() { localStorage.setItem('zfa_release_event', JSON.stringify(releaseEvent)); }
+
+function el(tag, props, children) {
+  const n = document.createElement(tag);
+  if (props) Object.keys(props).forEach(k => { if (k.startsWith('on')) n[k] = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]); });
+  if (children) (Array.isArray(children) ? children : [children]).forEach(c => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return n;
+}
+function buildUI() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(el('div', { class: 'logo-box' }, [
+    el('div', { class: 'logo-title' }, '🎄 RAYOR LEAGUE 🎄'),
+    el('div', { class: 'logo-sub' }, '❄ Winter 3D Бот ❄')
+  ]));
+
+  const sMain = el('div', { id: 'screen-main', class: 'screen active' }, [
+    el('div', { id: 'career-status', class: 'badge-info' }, 'Готово к игре'),
+    el('button', { class: 'mc-btn green', onclick: openSimMenu }, '⚽ Симить'),
+    el('button', { class: 'mc-btn', onclick: openPlayersMenu }, '👤 игроков / обновить состав'),
+    el('button', { class: 'mc-btn gold', onclick: () => showScreen('screen-play-career-menu') }, '🎮 Играть карьеру'),
+    el('button', { class: 'mc-btn', onclick: () => { document.getElementById('backup-text-area').style.display = 'none'; openSettingsScreen(); } }, '⚙ Настройки'),
+    el('div', { class: 'row-btns' }, [el('button', { class: 'mc-btn', onclick: () => showScreen('screen-rules') }, '📜 правила'), el('button', { class: 'mc-btn', onclick: exitApp }, '🚪 выйти')]),
+    el('div', { class: 'row-btns' }, [el('button', { class: 'mc-btn gold', onclick: () => showScreen('screen-release-event') }, '🎄 Ивент релиза'), el('button', { class: 'mc-btn', onclick: () => showScreen('screen-season-pass') }, '🎁 Сезон')]),
+    el('button', { class: 'mc-btn blue', onclick: () => showScreen('screen-support') }, '♻️ Поддержка')
+  ]);
+
+  const sPlayMenu = el('div', { id: 'screen-play-career-menu', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '🎮 Выберите карьеру'),
+      el('button', { class: 'mc-btn green', onclick: startOrOpenPlayerCareer }, '🏃 Карьера игрока'),
+      el('button', { class: 'mc-btn blue', onclick: openCoachCareer }, '👔 Карьера тренера'),
+      el('button', { class: 'mc-btn disabled', onclick: () => alert('Карьера судьи скоро!') }, '🟨 Карьера судьи (СКОРО)'),
+      el('button', { class: 'mc-btn disabled', onclick: () => alert('Свой клуб скоро!') }, '🏟 Свой клуб (СКОРО)')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sCreate3D = el('div', { id: 'screen-create-3d-player', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Создание 3D игрока'),
+      el('label', null, 'Имя и Фамилия:'), el('input', { type: 'text', id: 'c3d-name', value: 'Алекс Хантер' }),
+      el('label', null, 'Возраст:'), el('input', { type: 'number', id: 'c3d-age', value: '18' }),
+      el('label', null, 'Страна:'), el('input', { type: 'text', id: 'c3d-country', value: 'Россия' }),
+      el('label', null, 'Лига:'), el('select', { id: 'c3d-league', onchange: updateC3DClubs }),
+      el('label', null, 'Клуб:'), el('select', { id: 'c3d-club', onchange: draw3DAvatar }),
+      el('label', null, 'Номер:'), el('input', { type: 'number', id: 'c3d-num', value: '10' }),
+      el('label', null, 'Позиция:'), el('select', { id: 'c3d-pos' }, [el('option', { value: 'Нападающий' }, 'Нападающий'), el('option', { value: 'Полузащитник' }, 'Полузащитник'), el('option', { value: 'Защитник' }, 'Защитник')]),
+      el('label', null, 'Стиль игры:'), el('select', { id: 'c3d-style' }, [
+        el('option', { value: '⚡ Бомбардир' }, '⚡ Бомбардир'),
+        el('option', { value: '🎯 Плеймейкер' }, '🎯 Плеймейкер'),
+        el('option', { value: '🔥 Дриблер' }, '🔥 Дриблер')
+      ]),
+      el('h2', { style: 'margin-top:14px' }, 'Распределите 10 очков'),
+      el('div', { id: 'pts-left-label', class: 'badge-info' }, 'Осталось очков: 10'),
+      el('div', { id: 'skills-alloc-box' }),
+      el('h2', { style: 'margin-top:14px' }, '3D Внешность персонажа'),
+      el('canvas', { id: 'avatar-3d-canvas', width: '220', height: '220', style: 'display:block;margin:0 auto 10px auto;background:#07121e;border:2px solid #70ffff;' }),
+      el('div', { class: 'row-btns' }, [
+        el('button', { class: 'mc-btn', onclick: () => { avatarCfg.rot -= 0.4; draw3DAvatar(); } }, '↺ Повернуть'),
+        el('button', { class: 'mc-btn', onclick: () => { avatarCfg.rot += 0.4; draw3DAvatar(); } }, '↻ Повернуть')
+      ]),
+      el('label', null, 'Причёска:'),
+      el('select', { id: 'av-hair-style', onchange: function() { avatarCfg.style = this.value; draw3DAvatar(); } }, [
+        el('option', { value: 'bangs' }, 'С чёлкой'),
+        el('option', { value: 'short' }, 'Короткая стрижка'),
+        el('option', { value: 'mohawk' }, 'Ирокез')
+      ]),
+      el('label', null, 'Цвет волос:'),
+      el('select', { id: 'av-hair-color', onchange: function() { avatarCfg.hair = this.value; draw3DAvatar(); } }, [
+        el('option', { value: '#221100' }, 'Каштановый'),
+        el('option', { value: '#090909' }, 'Чёрный'),
+        el('option', { value: '#e6be5a' }, 'Блонд'),
+        el('option', { value: '#55ffff' }, 'Ледяной неон')
+      ]),
+      el('label', null, 'Цвет кожи:'),
+      el('select', { id: 'av-skin-color', onchange: function() { avatarCfg.skin = this.value; draw3DAvatar(); } }, [
+        el('option', { value: '#f1c27d' }, 'Светлый'),
+        el('option', { value: '#c68642' }, 'Смуглый'),
+        el('option', { value: '#8d5524' }, 'Тёмный')
+      ]),
+      el('button', { class: 'mc-btn green', style: 'margin-top:12px', onclick: finishCreate3DPlayer }, '✅ Начать карьеру игрока')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-play-career-menu') }, 'Назад')
+  ]);
+    const sPlayerHub = el('div', { id: 'screen-player-hub', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', { id: 'hub-player-title' }, 'Карьера игрока'),
+      el('div', { id: 'hub-stats-box', class: 'result-box' }),
+      el('div', { style: 'background:#071320;border:2px solid #70ffff;padding:12px;margin-bottom:12px;text-align:center;' }, [
+        el('div', { id: 'hub-match-date', style: 'font-size:9px;color:#ffff55;margin-bottom:8px;' }, 'Дата матча'),
+        el('div', { id: 'hub-match-teams', style: 'font-size:11px;line-height:1.5;margin-bottom:10px;' }, 'Команда А vs Команда Б'),
+        el('button', { class: 'mc-btn green', style: 'margin-bottom:0', onclick: launch3DMatch }, '⚽ Играть 3D матч (1 мин)')
+      ]),
+      el('button', { class: 'mc-btn red', onclick: resetPlayerCareer }, '🗑 Удалить карьеру игрока')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sCoach = el('div', { id: 'screen-coach-career', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', { id: 'coach-title' }, '👔 Карьера тренера'),
+      el('div', { id: 'coach-info', class: 'result-box' }, 'Создай свою тренерскую карьеру.'),
+      el('label', null, 'Имя тренера:'), el('input', { id: 'coach-name', type: 'text', placeholder: 'Например, Алекс Фергюсон' }),
+      el('label', null, 'Клуб:'), el('select', { id: 'coach-club' }),
+      el('button', { class: 'mc-btn green', onclick: createCoachCareer }, 'Начать карьеру тренера'),
+      el('button', { class: 'mc-btn gold', onclick: playCoachMatch }, '⚽ Провести следующий матч'),
+      el('button', { class: 'mc-btn', onclick: showCoachTable }, '📊 Таблица сезона')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-play-career-menu') }, 'Назад')
+  ]);
+  const sEvent = el('div', { id: 'screen-release-event', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '🎄 Ивент релиза RAYOR LEAGUE'),
+      el('p', { class: 'small-note' }, 'С 1 по 31 декабря — одна награда каждый день. Забрать её можно только в соответствующий день. 24, 30 и 31 декабря — особые награды.'),
+      el('div', { id: 'release-event-info', class: 'badge-info' }),
+      el('button', { id: 'claim-daily-reward', class: 'mc-btn green', onclick: claimDailyReleaseReward }, '🎁 Забрать награду дня'),
+      el('div', { id: 'release-calendar', class: 'daily-calendar' }),
+      el('button', { class: 'mc-btn gold', onclick: () => showScreen('screen-season-pass') }, 'Открыть сезонные пропуски')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+  const sPass = el('div', { id: 'screen-season-pass', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '❄ СЕЗОННЫЙ ПРОПУСК: ЗИМА'),
+      el('div', { id: 'pass-progress', class: 'badge-info' }),
+      el('div', { class: 'pass-tabs' }, [
+        el('button', { id: 'pass-free-tab', class: 'mc-btn blue', onclick: () => setSeasonPassView('free') }, 'БЕСПЛАТНЫЙ • 30'),
+        el('button', { id: 'pass-paid-tab', class: 'mc-btn gold', onclick: () => setSeasonPassView('paid') }, 'ДОНАТ ПАСС • 60')
+      ]),
+      el('div', { id: 'winter-pass-status', class: 'pass-track-note' }),
+      el('button', { id: 'winter-pass-buy', class: 'mc-btn gold', onclick: requestWinterPassPurchase }, '❄ Подключить Донат Пасс (Зима)'),
+      el('div', { id: 'pass-rewards' }),
+      el('p', { class: 'small-note' }, 'Награды сохраняются на этом устройстве. Донат-пасс показывает 60 эксклюзивных уровней; реальная оплата пока не подключена.')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+  const sSupport = el('div', { id: 'screen-support', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '♻️ Поддержка'),
+      el('p', { class: 'small-note' }, 'Опиши проблему или предложи идею для RAYOR LEAGUE. Текст можно скопировать и отправить разработчику.'),
+      el('label', null, 'Тема обращения:'), el('select', { id: 'support-topic' }, [el('option', { value: 'Баг' }, 'Сообщить о баге'), el('option', { value: 'Идея' }, 'Предложить идею'), el('option', { value: 'Вопрос' }, 'Задать вопрос')]),
+      el('label', null, 'Сообщение:'), el('textarea', { id: 'support-message', rows: '5', placeholder: 'Опиши подробно, что произошло...' }),
+      el('button', { class: 'mc-btn green', onclick: submitSupport }, '📋 Скопировать обращение')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sSimMode = el('div', { id: 'screen-sim-career-type', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '🏆 КАРЬЕРА ЗА:'),
+      el('button', { class: 'mc-btn green sim-mode-card', onclick: () => chooseSimCareerType('Игрока') }, '⚽ Карьера за игрока\nСоздай путь футболиста и следи за результатами'),
+      el('button', { class: 'mc-btn blue sim-mode-card', onclick: () => chooseSimCareerType('Тренера') }, '👔 Карьера за тренера\nУправляй выбранным клубом и его сезоном'),
+      el('button', { class: 'mc-btn gold sim-mode-card', onclick: () => chooseSimCareerType('Свой Клуб') }, '🏟 Карьера за свой клуб\nСоздай собственный клуб для симуляции')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-career-select') }, 'Назад')
+  ]);
+
+  const sCarSel = el('div', { id: 'screen-career-select', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, '❄ Симуляция лиг ❄'),
+      el('button', { class: 'mc-btn green', onclick: () => showScreen('screen-sim-career-type') }, 'Новая симуляция лиг'),
+      el('button', { id: 'btn-continue', class: 'mc-btn blue', style: 'display:none', onclick: () => { syncCareerLeagues(); refreshSimLeagueOptions(); document.getElementById('sim-header').innerText = 'Симуляция лиг • Карьера за: ' + (careerData.mode || 'Игрока'); showScreen('screen-sim'); } }, '▶ Продолжить симуляцию')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sCarSet = el('div', { id: 'screen-career-setup', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Настройка лиг'),
+      el('label', null, 'Год:'), el('select', { id: 'setup-year' }, [el('option', { value: '2026', selected: 'selected' }, '2026'), el('option', { value: '2027' }, '2027')]),
+      el('label', null, 'Название карьеры:'), el('input', { type: 'text', id: 'setup-name', value: 'RAYOR Winter 1' }),
+      el('div', { id: 'own-club-name-wrap', style: 'display:none' }, [
+        el('label', null, 'Название своего клуба:'), el('input', { type: 'text', id: 'setup-own-club-name', placeholder: 'Например, RAYOR FC' })
+      ]),
+      el('div', { id: 'sim-mode-selected', class: 'badge-info' }, 'Карьера за: Игрока'),
+      el('button', { class: 'mc-btn green', style: 'margin-top:10px', onclick: createCareer }, 'Создать карьеру')
+
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-career-select') }, 'Назад')
+  ]);
+
+  const sSim = el('div', { id: 'screen-sim', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', { id: 'sim-header' }, 'Симуляция лиг'),
+      el('label', null, 'Турнир:'),
+      el('select', { id: 'sim-league' }, [
+        el('option', { value: 'Лига Чемпионов' }, '🏆 Лига Чемпионов'), el('option', { value: 'АПЛ' }, '🏴󠁧󠁢󠁥󠁮󠁧󠁿 АПЛ'),
+        el('option', { value: 'Ла Лига' }, '🇪🇸 Ла Лига'), el('option', { value: 'Серия А' }, '🇮🇹 Серия А'),
+        el('option', { value: 'Бундеслига' }, '🇩🇪 Бундеслига'), el('option', { value: 'Лига 1' }, '🇫🇷 Лига 1')
+      ]),
+      el('button', { class: 'mc-btn green', onclick: simulateMatchday }, '⚽ Симулировать тур'),
+      el('div', { id: 'sim-output-area', style: 'display:none' }, [
+        el('div', { id: 'sim-result-text', class: 'result-box' }),
+        el('button', { class: 'mc-btn green', onclick: function() { copyText('sim-result-text', this); } }, '📋 Скопировать всё')
+      ])
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sPlayers = el('div', { id: 'screen-players', class: 'screen' }, [
+    el('div', { id: 'no-career-warning', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Нет лиги'),
+      el('p', { style: 'font-size:10px;line-height:1.6;text-align:center;margin-bottom:15px' }, 'Сначала создайте симуляцию лиг в разделе Симить!'),
+      el('button', { class: 'mc-btn green', onclick: () => showScreen('screen-career-select') }, 'Создать')
+    ]),
+    el('div', { id: 'player-form-area', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Составы и Трансферы'),
+      el('label', null, 'Лига:'), el('select', { id: 'p-league', onchange: updateClubDropdown }),
+      el('label', null, 'Клуб:'), el('select', { id: 'p-club', onchange: renderClubSquad }),
+      el('div', { id: 'current-squad-list', style: 'margin:10px 0' }),
+      el('h2', { style: 'margin-top:15px' }, 'Анкета нового игрока'),
+      el('label', null, 'Имя:'), el('input', { type: 'text', id: 'p-name', placeholder: 'Имя игрока' }),
+      el('label', null, 'Возраст:'), el('input', { type: 'number', id: 'p-age', value: '18' }),
+      el('label', null, 'Страна:'), el('input', { type: 'text', id: 'p-country', placeholder: 'Россия' }),
+      el('label', null, 'Номер:'), el('input', { type: 'number', id: 'p-number', value: '10' }),
+      el('label', null, 'Позиция:'), el('select', { id: 'p-pos' }, [el('option', { value: 'Нападающий' }, 'Нападающий'), el('option', { value: 'Полузащитник' }, 'Полузащитник'), el('option', { value: 'Защитник' }, 'Защитник')]),
+      el('label', null, 'Стоимость:'), el('input', { type: 'text', id: 'p-price', value: '€25M' }),
+      el('label', null, 'Цель сезона:'), el('input', { type: 'text', id: 'p-goal', value: 'Золотой мяч' }),
+      el('label', null, 'Фото:'), el('input', { type: 'file', id: 'p-photo', accept: 'image/*' }),
+      el('button', { class: 'mc-btn green', style: 'margin-top:10px', onclick: addCustomPlayer }, 'Создать и поставить в клуб')
+    ]),
+    el('div', { id: 'player-card-result', class: 'panel', style: 'display:none' }, [
+      el('h2', null, 'Игрок добавлен!'),
+      el('img', { id: 'res-player-img', class: 'player-preview-img' }),
+      el('div', { id: 'res-player-text', class: 'result-box' }),
+      el('button', { class: 'mc-btn green', onclick: function() { copyText('res-player-text', this); } }, '📋 Скопировать анкету'),
+      el('button', { class: 'mc-btn', onclick: resetPlayerForm }, 'Назад к составу')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const fileLoader = el('input', { type: 'file', id: 'account-file-input', accept: '.json', style: 'display:none', onchange: importAccountFile });
+  const sSettings = el('div', { id: 'screen-settings', class: 'screen' }, [
+    el('div', { class: 'panel' }, [
+      el('h2', null, 'Аккаунт и Настройки'),
+      el('h2', { style:'margin-top:8px' }, '📦 ПАКИ ИГРЫ'),
+      el('div', { id:'active-pack-label', class:'small-note' }, 'Выбери набор клубов и игроков'),
+      el('button', { class:'mc-btn green', onclick: () => setGamePack('real') }, '🌍 REAL PACK — реальные клубы и игроки'),
+      el('button', { class:'mc-btn blue', onclick: () => setGamePack('main') }, '🎮 Основной Пак — вымышленные клубы и игроки'),
+      el('div', { id:'pack-preview', style:'max-height:230px;overflow:auto;margin:8px 0' }),
+      el('div', { class:'small-note' }, 'REAL PACK содержит клубы основных европейских лиг. Для части клубов составы ещё не добавлены; эмблемы загружаются из Wikimedia Commons, если файл найден, иначе показываются инициалы.'),
+      el('button', { class: 'mc-btn blue', onclick: exportAccountFile }, '💾 Скачать файл аккаунта'),
+      el('button', { class: 'mc-btn green', onclick: () => document.getElementById('account-file-input').click() }, '📂 Загрузить файл (.json)'),
+      fileLoader,
+      el('div', { id: 'backup-text-area', style: 'display:none;margin-top:10px' }, [
+        el('textarea', { id: 'backup-json-box', rows: '3' }),
+        el('button', { class: 'mc-btn green', onclick: function() { copyTextarea('backup-json-box', this); } }, '📋 Скопировать код'),
+        el('button', { class: 'mc-btn blue', onclick: importFromText }, '📥 Загрузить из кода')
+      ]),
+      el('button', { class: 'mc-btn', onclick: showBackupTextBox }, '📝 Код аккаунта текстом'),
+      el('h2', { style: 'margin-top:14px' }, '🎟 Коды активации'),
+      el('label', null, 'Введи код:'),
+      el('input', { id: 'redeem-code-input', type: 'text', placeholder: 'Введи код активации', autocapitalize: 'characters' }),
+      el('button', { class: 'mc-btn gold', onclick: redeemGameCode }, 'Активировать код'),
+      el('div', { id: 'redeem-code-status', class: 'small-note' }, 'RELEASE — случайное украшение профиля. EZCODE — открыть Донат Пасс.'),
+      el('button', { class: 'mc-btn red', style: 'margin-top:12px', onclick: resetAllData }, '🗑 Сбросить лиги')
+    ]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  const sRules = el('div', { id: 'screen-rules', class: 'screen' }, [
+    el('div', { class: 'panel' }, [el('h2', null, 'Правила ZFA'), el('p', { style: 'font-size:9.5px;line-height:1.7;color:#ddd' }, '1. В разделе Симить симулируются туры с таблицей и топами. 2. В Играть карьеру создайте 3D-игрока с чёлкой и играйте матчи 1 минуту!')]),
+    el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
+  ]);
+
+  [sMain, sPlayMenu, sCreate3D, sPlayerHub, sCoach, sEvent, sPass, sSupport, sSimMode, sCarSel, sCarSet, sSim, sPlayers, sSettings, sRules].forEach(s => app.appendChild(s));
+  buildMatchOverlay();
+}
+function startOrOpenPlayerCareer() {
+  if (myPlayerCareer) {
+    // Защита старого сохранения после переключения паков.
+    const leagues = Object.keys(DEFAULT_LEAGUES);
+    if (!DEFAULT_LEAGUES[myPlayerCareer.league] || !DEFAULT_LEAGUES[myPlayerCareer.league][myPlayerCareer.club]) {
+      const firstLeague = leagues[0], firstClub = Object.keys(DEFAULT_LEAGUES[firstLeague] || {})[0];
+      if (firstLeague && firstClub) { myPlayerCareer.league = firstLeague; myPlayerCareer.club = firstClub; myPlayerCareer.nextOpp = null; localStorage.setItem('zfa_3d_player', JSON.stringify(myPlayerCareer)); }
+    }
+    updatePlayerHub(); showScreen('screen-player-hub'); return;
+  }
+  skillPoints = 10; statsAlloc = { pace: 65, sho: 65, pas: 65, dri: 65 };
+  const lSel = document.getElementById('c3d-league'); lSel.innerHTML = '';
+  Object.keys(DEFAULT_LEAGUES).forEach(l => lSel.appendChild(el('option', { value: l }, l)));
+  updateC3DClubs(); renderSkillPointsUI(); draw3DAvatar();
+  showScreen('screen-create-3d-player');
+}
+
+function updateC3DClubs() {
+  const l = document.getElementById('c3d-league').value, cSel = document.getElementById('c3d-club'); cSel.innerHTML = '';
+  Object.keys(DEFAULT_LEAGUES[l]).forEach(c => cSel.appendChild(el('option', { value: c }, c)));
+  draw3DAvatar();
+}
+
+function renderSkillPointsUI() {
+  document.getElementById('pts-left-label').innerText = 'Осталось очков: ' + skillPoints;
+  const box = document.getElementById('skills-alloc-box'); box.innerHTML = '';
+  const labels = { pace: '⚡ Скорость', sho: '⚽ Удар', pas: '🎯 Пас', dri: '🔥 Дриблинг' };
+  Object.keys(labels).forEach(k => {
+    box.appendChild(el('div', { class: 'stat-row' }, [
+      el('span', null, labels[k] + ': ' + statsAlloc[k]),
+      el('div', { style: 'display:flex;gap:5px;' }, [
+        el('button', { class: 'pt-btn minus', onclick: () => { if (statsAlloc[k] > 60) { statsAlloc[k] -= 2; skillPoints++; renderSkillPointsUI(); } } }, '-'),
+        el('button', { class: 'pt-btn', onclick: () => { if (skillPoints > 0) { statsAlloc[k] += 2; skillPoints--; renderSkillPointsUI(); } } }, '+')
+      ])
+    ]));
+  });
+}
+
+function draw3DAvatar() {
+  const cv = document.getElementById('avatar-3d-canvas'); if (!cv) return;
+  const ctx = cv.getContext('2d'), club = document.getElementById('c3d-club')?.value || Object.keys(DEFAULT_LEAGUES[Object.keys(DEFAULT_LEAGUES)[0]]||{})[0], kit = getKit(club);
+  const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#1b3854'); bg.addColorStop(1,'#07111d'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(110,202,48,9,0,0,Math.PI*2); ctx.fill();
+  const skin=avatarCfg.skin, hair=avatarCfg.hair, sway=Math.sin(avatarCfg.rot)*5;
+  // ноги, гетры и бутсы — плавные формы с объёмными тенями
+  const legGrad=ctx.createLinearGradient(82,140,145,192); legGrad.addColorStop(0,'#273747'); legGrad.addColorStop(.5,'#111d29'); legGrad.addColorStop(1,'#050b12');
+  ctx.fillStyle=legGrad; ctx.beginPath(); ctx.moveTo(88,137);ctx.lineTo(108,139);ctx.lineTo(105,183);ctx.quadraticCurveTo(101,190,92,184);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(112,139);ctx.lineTo(133,137);ctx.lineTo(132,183);ctx.quadraticCurveTo(123,190,116,183);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#f4f4f4'; ctx.fillRect(91,164,11,19);ctx.fillRect(119,164,11,19);
+  ctx.fillStyle='#101820';ctx.beginPath();ctx.ellipse(94,188,12,5,-.1,0,Math.PI*2);ctx.ellipse(126,188,12,5,.1,0,Math.PI*2);ctx.fill();
+  // корпус формы, воротник и боковые тени
+  const shirt=ctx.createLinearGradient(68,85,153,153); shirt.addColorStop(0,kit[1]);shirt.addColorStop(.22,kit[0]);shirt.addColorStop(.72,kit[0]);shirt.addColorStop(1,'#101820');
+  ctx.fillStyle=shirt;ctx.beginPath();ctx.moveTo(91,83);ctx.quadraticCurveTo(110,75,129,83);ctx.lineTo(148,99);ctx.quadraticCurveTo(151,104,144,111);ctx.lineTo(135,108);ctx.lineTo(137,146);ctx.quadraticCurveTo(110,157,83,146);ctx.lineTo(85,108);ctx.lineTo(76,112);ctx.quadraticCurveTo(68,106,73,99);ctx.closePath();ctx.fill();
+  ctx.fillStyle=kit[1];ctx.beginPath();ctx.moveTo(104,82);ctx.lineTo(116,82);ctx.lineTo(119,145);ctx.lineTo(101,145);ctx.closePath();ctx.fill();
+  // руки с плечами, локтями и кистями
+  const arm=(x1,y1,x2,y2)=>{ctx.strokeStyle=skin;ctx.lineWidth=11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2+2,y1+12,x2,y2);ctx.stroke();ctx.strokeStyle='rgba(70,38,22,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1+2,y1);ctx.lineTo(x2+2,y2);ctx.stroke();};
+  arm(78,101,70+sway,137);arm(142,101,150-sway,137);
+  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(70+sway,140,5,7,0,0,Math.PI*2);ctx.ellipse(150-sway,140,5,7,0,0,Math.PI*2);ctx.fill();
+  // шея и голова с ушами, лицом, носом и причёской
+  ctx.fillStyle=skin;ctx.fillRect(102,68,16,19);
+  const face=ctx.createRadialGradient(101,42,4,110,49,29);face.addColorStop(0,'#ffe0bd');face.addColorStop(.62,skin);face.addColorStop(1,'#805438');
+  ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(110,48,22,28,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(88,49,4,7,0,0,Math.PI*2);ctx.ellipse(132,49,4,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(89,45);ctx.quadraticCurveTo(86,15,111,17);ctx.quadraticCurveTo(135,17,132,46);ctx.quadraticCurveTo(122,35,115,38);ctx.quadraticCurveTo(103,31,89,45);ctx.fill();
+  if(avatarCfg.style==='mohawk'){ctx.fillRect(105,10,10,19);} else if(avatarCfg.style==='bangs'){ctx.beginPath();ctx.moveTo(91,34);ctx.quadraticCurveTo(103,43,109,34);ctx.quadraticCurveTo(119,44,130,35);ctx.lineTo(126,27);ctx.quadraticCurveTo(108,18,93,29);ctx.closePath();ctx.fill();}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(101,49,3.2,2.4,0,0,Math.PI*2);ctx.ellipse(119,49,3.2,2.4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#18202a';ctx.beginPath();ctx.arc(102,49,1.5,0,Math.PI*2);ctx.arc(120,49,1.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(70,35,20,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(110,51);ctx.lineTo(108,58);ctx.lineTo(112,59);ctx.stroke();
+  ctx.strokeStyle='#7d302b';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(104,65);ctx.quadraticCurveTo(110,69,116,65);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(101,41,5,9,-.3,0,Math.PI*2);ctx.fill();
+}
+function finishCreate3DPlayer() {
+  const name = document.getElementById('c3d-name').value.trim() || 'Алекс Хантер';
+  const league = document.getElementById('c3d-league').value, club = document.getElementById('c3d-club').value;
+  const ovr = Math.round((statsAlloc.pace + statsAlloc.sho + statsAlloc.pas + statsAlloc.dri) / 4);
+  myPlayerCareer = {
+    name, league, club, num: document.getElementById('c3d-num').value, pos: document.getElementById('c3d-pos').value,
+    style: document.getElementById('c3d-style').value, stats: { ...statsAlloc }, avatar: { ...avatarCfg },
+    ovr, trust: 55, matchNum: 1, goals: 0, assists: 0
+  };
+  localStorage.setItem('zfa_3d_player', JSON.stringify(myPlayerCareer));
+  updatePlayerHub(); showScreen('screen-player-hub');
+}
+
+function updatePlayerHub() {
+  if (!myPlayerCareer) return;
+  const p = myPlayerCareer;
+  document.getElementById('hub-player-title').innerText = '⭐ ' + p.name + ' (#' + p.num + ')';
+  document.getElementById('hub-stats-box').innerText =
+    '🏟 Клуб: ' + p.club + ' (' + p.league + ')\n' +
+    '📊 Рейтинг (OVR): ' + p.ovr + ' | Стиль: ' + p.style + '\n' +
+    '👔 Доверие тренера: ' + p.trust + '%\n' +
+    '⚽ Голы: ' + p.goals + ' | 👟 Ассисты: ' + p.assists;
+  const leagueClubs = DEFAULT_LEAGUES[p.league] || {};
+  const clubs = Object.keys(leagueClubs).filter(c => c !== p.club);
+  const opp = clubs.length ? clubs[(Math.max(1, Number(p.matchNum) || 1) * 3) % clubs.length] : p.club;
+  p.nextOpp = opp;
+  const day = 10 + (p.matchNum * 4) % 20;
+  document.getElementById('hub-match-date').innerText = '📅 Следующий матч: ' + day + ' Января 2026';
+  document.getElementById('hub-match-teams').innerHTML =
+    '<span class="team-badge" style="background:' + getKit(p.club)[0] + '"></span>' + p.club +
+    ' VS ' + opp + '<span class="team-badge" style="background:' + getKit(opp)[0] + '"></span>';
+}
+
+function resetPlayerCareer() {
+  if (confirm('Удалить карьеру 3D игрока?')) {
+    localStorage.removeItem('zfa_3d_player'); myPlayerCareer = null; showScreen('screen-play-career-menu');
+  }
+}
+let mState = null, mLoop = null, mTimerInt = null, matchPaused=false, joyVec = { x: 0, y: 0 }, keyboardVec = { x: 0, y: 0 }, sprintOn = false, lastFrameTime = 0, matchEnded = false, cameraZ = -10, cameraX = 0;
+
+function buildMatchOverlay() {
+  const fs = el('div', { id: 'match-fullscreen' }, [
+    el('div', { class: 'match-hud' }, [
+      el('div', { id: 'hud-score' }, '0 : 0'),
+      el('div', { id: 'hud-time', style: 'color:#ffff55' }, '02:00'),
+      el('button', { class: 'mc-btn', style: 'width:auto;padding:6px 10px;margin:0;', onclick: toggleMatchSettings }, '⚙')
+    ]),
+    el('canvas', { id: 'game-canvas' }),
+    el('div', { style: 'position:absolute;top:48px;left:0;padding:4px 8px;font-size:8px;color:#d9f4ff;pointer-events:none;z-index:106' }, 'Камера следует за игроком • WASD / стрелки'),
+    el('div', { class: 'controls-overlay' }, [
+      el('div', { id: 'joy-zone' }, [el('div', { id: 'joy-knob' })]),
+      el('div', { class: 'action-grid' }, [
+        el('button', { class: 'act-btn', type: 'button', onpointerdown: e => { e.preventDefault(); playerAction('pass'); } }, [el('span',{class:'act-icon'},'➜'), el('span',null,'ПАС')]),
+        el('button', { class: 'act-btn', type: 'button', onpointerdown: e => { e.preventDefault(); playerAction('through'); } }, [el('span',{class:'act-icon'},'⤴'), el('span',null,'ВРАЗРЕЗ')]),
+        el('button', { class: 'act-btn shoot', type: 'button', onpointerdown: e => { e.preventDefault(); playerAction('shoot'); } }, [el('span',{class:'act-icon'},'⚽'), el('span',null,'УДАР')]),
+        el('button', { class: 'act-btn', type: 'button', onpointerdown: e => { e.preventDefault(); sprintOn = true; }, onpointerup: () => { sprintOn = false; }, onpointercancel: () => { sprintOn = false; }, onpointerleave: () => { sprintOn = false; }, onlostpointercapture: () => { sprintOn = false; } }, [el('span',{class:'act-icon'},'⚡'), el('span',null,'РЫВОК')]),
+        el('button', { class: 'act-btn ask', type: 'button', onpointerdown: e => { e.preventDefault(); playerAction('ask'); } }, [el('span',{class:'act-icon'},'🙋'), el('span',null,'ПАС МНЕ')])
+      ])
+    ]),
+    el('div', { id: 'match-settings-modal' }, [
+      el('h2', null, '⚙ Настройки матча'),
+      el('button', { class: 'mc-btn gold', onclick: skipMatchToEnd }, '⏩ Промотать матч до конца'),
+      el('button', { class: 'mc-btn green', onclick: toggleMatchSettings }, '▶ Продолжить игру')
+    ])
+  ]);
+  document.body.appendChild(fs);
+  setupJoystick();
+}
+
+function setupJoystick() {
+  const zone = document.getElementById('joy-zone'), knob = document.getElementById('joy-knob');
+  let active = false;
+  function move(cx, cy) {
+    const r = zone.getBoundingClientRect(), centerX = r.left + r.width / 2, centerY = r.top + r.height / 2;
+    const max = Math.min(r.width, r.height) * 0.31, dx = cx - centerX, dy = cy - centerY;
+    const len = Math.hypot(dx, dy), scale = len > max ? max / len : 1, px = dx * scale, py = dy * scale;
+    knob.style.left = (r.width / 2 - knob.offsetWidth / 2 + px) + 'px';
+    knob.style.top = (r.height / 2 - knob.offsetHeight / 2 + py) + 'px';
+    // Вверх на экране = движение вперёд по полю (+Z), вниз = назад (-Z).
+    joyVec.x = px / max; joyVec.y = -py / max;
+  }
+  const reset = () => { active = false; joyVec = { x: 0, y: 0 }; knob.style.left = ((zone.clientWidth-knob.offsetWidth)/2) + 'px'; knob.style.top = ((zone.clientHeight-knob.offsetHeight)/2) + 'px'; };
+  zone.addEventListener('pointerdown', e => { e.preventDefault(); active = true; zone.setPointerCapture?.(e.pointerId); move(e.clientX, e.clientY); });
+  zone.addEventListener('pointermove', e => { if (active) move(e.clientX, e.clientY); });
+  zone.addEventListener('pointerup', reset); zone.addEventListener('pointercancel', reset); zone.addEventListener('lostpointercapture', reset);
+}
+
+function launch3DMatch() {
+  const p = myPlayerCareer;
+  if (!p) { alert('Сначала создай карьеру игрока.'); return; }
+  const leagueClubs = DEFAULT_LEAGUES[p.league] || {};
+  if (!leagueClubs[p.club]) { alert('Клуб из сохранения не найден в выбранном паке. Открой карьеру ещё раз, чтобы обновить клуб.'); return; }
+  const availableOpponents = Object.keys(leagueClubs).filter(c => c !== p.club);
+  const opp = (p.nextOpp && leagueClubs[p.nextOpp]) ? p.nextOpp : (availableOpponents[0] || p.club);
+  const myNames = (leagueClubs[p.club] && leagueClubs[p.club].length) ? leagueClubs[p.club] : Array.from({length:10},(_,i)=>'Игрок состава '+(i+2));
+  const oppNames = (leagueClubs[opp] && leagueClubs[opp].length) ? leagueClubs[opp] : Array.from({length:10},(_,i)=>'Игрок соперника '+(i+1));
+  const players = [{ id: 'me', name: p.name, team: 'home', x: 0, z: -10, isMe: true, role: 'forward', phase: 0 }];
+  myNames.slice(0, 10).forEach((n, i) => { const lane=(i%5)-2, row=Math.floor(i/5); players.push({ id:'h'+i, name:n, team:'home', x:lane*15, z:-24+row*13, role:i<3?'mid':'def', phase:i }); });
+  oppNames.slice(0, 10).forEach((n, i) => { const lane=(i%5)-2, row=Math.floor(i/5); players.push({ id:'a'+i, name:n, team:'away', x:lane*15, z:24-row*13, role:i<3?'forward':'def', phase:i+2 }); });
+  players.push({ id: 'hgk', name: 'Вратарь', team: 'home', x: 0, z: -69, role: 'gk', phase: 0 });
+  players.push({ id: 'agk', name: 'Вратарь', team: 'away', x: 0, z: 69, role: 'gk', phase: 1 });
+
+  mState = { home: p.club, away: opp, hScore: 0, aScore: 0, secLeft: 120, players, ball: { x: 0, z: 0, vx: 0, vz: 0, owner: 'me' }, myGoals: 0, myAssists: 0, goodPasses: 0, lastPasser: null, prevPasser: null, lastActionAt: 0 };
+  matchEnded = false; matchPaused=false; lastFrameTime = 0; cameraZ = players[0].z - 4; cameraX = players[0].x;
+  document.getElementById('match-fullscreen').style.display = 'flex';
+  document.getElementById('match-settings-modal').style.display = 'none';
+  let sceneReady=false; try { sceneReady=initThreeMatchScene(); } catch(err) { console.error('3D init error',err); alert('Не удалось запустить 3D на этом устройстве. Проверь интернет и поддержку WebGL.'); }
+  if (!sceneReady) { document.getElementById('match-fullscreen').style.display='none'; mState=null; disposeThreeMatch(); return; }
+  updateMatchHUD();
+
+  mTimerInt = setInterval(() => { if (!mState || matchEnded || matchPaused) return; mState.secLeft = Math.max(0, mState.secLeft - 1); updateMatchHUD(); if (mState.secLeft <= 0) finish3DMatch(); }, 1000);
+  window.addEventListener('keydown', handleMatchKeys); window.addEventListener('keyup', handleMatchKeyUp);
+  mLoop = requestAnimationFrame(render3DFrame);
+}
+
+const matchKeys = new Set();
+function handleMatchKeys(e) {
+  if (!mState) return;
+  const k = e.key.toLowerCase();
+  if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(k)) e.preventDefault();
+  matchKeys.add(k);
+  if (k === ' ' && !e.repeat) playerAction('shoot');
+}
+function handleMatchKeyUp(e) { matchKeys.delete(e.key.toLowerCase()); }
+function syncKeyboardMovement() {
+  const x = (matchKeys.has('d') || matchKeys.has('arrowright') ? 1 : 0) - (matchKeys.has('a') || matchKeys.has('arrowleft') ? 1 : 0);
+  const y = (matchKeys.has('w') || matchKeys.has('arrowup') ? 1 : 0) - (matchKeys.has('s') || matchKeys.has('arrowdown') ? 1 : 0);
+  const len = Math.hypot(x,y) || 1; keyboardVec = { x: x/len, y: y/len };
+}
+
+function updateMatchHUD() {
+  const s = String(mState.secLeft % 60).padStart(2, '0');
+  document.getElementById('hud-time').innerText = (mState.secLeft >= 60 ? '0' + Math.floor(mState.secLeft / 60) + ':' + String(mState.secLeft % 60).padStart(2,'0') : '00:' + s);
+  document.getElementById('hud-score').innerHTML =
+    '<span class="team-badge" style="background:' + getKit(mState.home)[0] + '"></span>' +
+    mState.home.slice(0, 6) + ' ' + mState.hScore + ':' + mState.aScore + ' ' + mState.away.slice(0, 6) +
+    '<span class="team-badge" style="background:' + getKit(mState.away)[0] + '"></span>';
+}
+
+function playerAction(type) {
+  if (!mState || matchEnded) return;
+  const me = mState.players[0], b = mState.ball;
+  const distanceToBall = Math.hypot(me.x - b.x, me.z - b.z);
+
+  // Подбор мяча: кнопки не должны молча отключаться, если мяч рядом или у соперника.
+  if (type === 'ask') {
+    const teammate = mState.players.filter(pl => pl.team === 'home' && !pl.isMe)
+      .sort((a, c) => Math.hypot(a.x-me.x,a.z-me.z) - Math.hypot(c.x-me.x,c.z-me.z))[0];
+    if (b.owner && b.owner.startsWith('h')) {
+      const passer = mState.players.find(pl => pl.id === b.owner);
+      if (passer) { b.owner = null; const ang = Math.atan2(me.z - passer.z, me.x - passer.x); b.vx = Math.cos(ang) * 2.8; b.vz = Math.sin(ang) * 2.8; }
+    } else if (teammate && Math.hypot(teammate.x-me.x, teammate.z-me.z) < 38) {
+      b.owner = null; b.x = me.x; b.z = me.z; b.vx = (me.x-teammate.x)*0.08; b.vz = (me.z-teammate.z)*0.08;
+    }
+    return;
+  }
+
+  // Действия доступны всегда: если мяч у соперника или партнёра, игрок пытается перехватить его.
+  // В упрощённой аркадной симуляции кнопка сразу переводит мяч к игроку, чтобы удар и передачи не пропадали.
+  if (b.owner !== 'me' || distanceToBall > 13) {
+    b.owner = 'me';
+    b.x = me.x;
+    b.z = me.z + 2;
+    b.vx = 0;
+    b.vz = 0;
+  }
+
+  const mates = mState.players.filter(pl => pl.team === 'home' && !pl.isMe);
+  const target = mates.sort((a, c) => Math.hypot(a.x-me.x,a.z-me.z) - Math.hypot(c.x-me.x,c.z-me.z))[0] || { x: me.x, z: me.z + 60 };
+  mState.prevPasser = mState.lastPasser; mState.lastPasser = 'me';
+  if (type === 'pass' || type === 'through') {
+    const tx = target.x + (type === 'through' ? 0 : 0), tz = target.z + (type === 'through' ? 18 : 0);
+    const ang = Math.atan2(tz - b.z, tx - b.x); b.owner = null;
+    const power = type === 'through' ? 3.2 : 2.8; b.vx = Math.cos(ang) * power; b.vz = Math.sin(ang) * power; mState.goodPasses++;
+  } else if (type === 'shoot') {
+    const ang = Math.atan2(75 - b.z, ((Math.random() - 0.5) * 14) - b.x);
+    const pwr = 4.2 + (myPlayerCareer.stats.sho - 65) * 0.05;
+    b.owner = null; b.vx = Math.cos(ang) * pwr; b.vz = Math.sin(ang) * pwr;
+  }
+}
+
+let threeScene=null, threeCamera=null, threeRenderer=null, threePlayerMeshes={}, threeBallMesh=null, threePitchGroup=null;
+function makeLine(points, color=0xffffff, opacity=.9, parent=threePitchGroup) {
+  const geo=new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(p[0],p[1]??.075,p[2])));
+  const mat=new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity});
+  const line=new THREE.Line(geo,mat); parent.add(line); return line;
+}
+function addBox(parent,w,h,d,x,y,z,color,rough=.8) {
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:rough}));
+  mesh.position.set(x,y,z); parent.add(mesh); return mesh;
+}
+function makeLimb(parent, length, radius, color, y) {
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,length,9),new THREE.MeshStandardMaterial({color,roughness:.72}));
+  mesh.position.y=y; parent.add(mesh); return mesh;
+}
+function createFootballer(pl) {
+  const group=new THREE.Group(), kit=getKit(pl.team==='home'?mState.home:mState.away), shirtColor=kit[0], trimColor=kit[1];
+  const skin=pl.isMe?(myPlayerCareer.avatar?.skin||'#d9a477'):'#bd8662';
+  const hair=pl.isMe?(myPlayerCareer.avatar?.hair||'#24170f'):'#29201b';
+  const mat=(color,rough=.72)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+  const shirt=mat(shirtColor), shorts=mat(shirtColor), socks=mat('#f2f4f6'), skinMat=mat(skin), hairMat=mat(hair), bootMat=mat('#111820');
+  // Body proportions are built from separate 3D meshes, not a flat sprite.
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.39,.48,.96,12),shirt); torso.position.y=1.48; group.add(torso);
+  const chest=new THREE.Mesh(new THREE.SphereGeometry(.39,12,10),shirt); chest.scale.set(1,.48,.72); chest.position.set(0,1.84,0); group.add(chest);
+  const shortMesh=new THREE.Mesh(new THREE.CylinderGeometry(.39,.34,.43,12),shorts); shortMesh.position.y=.82; group.add(shortMesh);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.19,10),skinMat); neck.position.y=2.04; group.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.235,16,14),skinMat); head.position.y=2.31; group.add(head);
+  const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.24,14,9,0,Math.PI*2,0,Math.PI*.56),hairMat); hairCap.position.set(0,2.38,-.015); group.add(hairCap);
+  const earGeo=new THREE.SphereGeometry(.055,8,8);
+  for(const side of [-1,1]) { const ear=new THREE.Mesh(earGeo,skinMat); ear.position.set(side*.23,2.3,0); group.add(ear); }
+  const eyeMat=mat('#171717');
+  for(const side of [-1,1]) { const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,7,7),eyeMat); eye.position.set(side*.082,2.33,.213); group.add(eye); }
+  // Neckline and subtle jersey details.
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(.125,.025,6,14),mat(trimColor)); collar.rotation.x=Math.PI/2; collar.position.y=1.99; group.add(collar);
+  // Arms with shoulder and elbow pivots.
+  const arms=[];
+  for(const side of [-1,1]) {
+    const pivot=new THREE.Group(); pivot.position.set(side*.43,1.82,0); group.add(pivot);
+    const upper=makeLimb(pivot,.48,.105,shirtColor,-.25);
+    const elbow=new THREE.Group(); elbow.position.set(0,-.49,0); pivot.add(elbow);
+    makeLimb(elbow,.43,.075,skin,-.215);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,8,8),skinMat); hand.position.y=-.45; elbow.add(hand);
+    arms.push({pivot,elbow,side});
+  }
+  // Two articulated legs, socks and boots.
+  const legs=[];
+  for(const side of [-1,1]) {
+    const hip=new THREE.Group(); hip.position.set(side*.19,.68,0); group.add(hip);
+    makeLimb(hip,.47,.145,shirtColor,-.235);
+    const knee=new THREE.Group(); knee.position.set(0,-.46,0); hip.add(knee);
+    makeLimb(knee,.48,.09,'#f3f5f7',-.24);
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.19,.13,.34),bootMat); boot.position.set(0,-.49,.09); knee.add(boot);
+    legs.push({hip,knee,side});
+  }
+  // Shirt number on the front as a small raised badge.
+  const numberCanvas=document.createElement('canvas'); numberCanvas.width=128; numberCanvas.height=128;
+  const nctx=numberCanvas.getContext('2d'); nctx.fillStyle='#fff'; nctx.font='bold 82px Arial'; nctx.textAlign='center'; nctx.textBaseline='middle'; nctx.fillText(pl.isMe?'10':String((pl.phase%9)+2),64,66);
+  const numberTex=new THREE.CanvasTexture(numberCanvas); const number=new THREE.Mesh(new THREE.PlaneGeometry(.25,.28),new THREE.MeshBasicMaterial({map:numberTex,transparent:true,side:THREE.DoubleSide})); number.position.set(0,1.51,.405); group.add(number);
+  group.rotation.y=pl.team==='home'?0:Math.PI;
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  return {group,legs,arms,phase:pl.phase||0};
+}
+function initThreeMatchScene() {
+  if(!window.THREE) { alert('Для 3D-матча нужен интернет: не удалось загрузить Three.js.'); return false; }
+  const cv=document.getElementById('game-canvas');
+  if(threeRenderer) { threeRenderer.dispose(); threeRenderer=null; }
+  threeScene=new THREE.Scene(); threeScene.background=new THREE.Color(0x9bc7e4); threeScene.fog=new THREE.Fog(0x9bc7e4,115,260);
+  threeCamera=new THREE.PerspectiveCamera(57,Math.max(1,cv.clientWidth)/Math.max(1,cv.clientHeight),.1,500);
+  threeRenderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7)); threeRenderer.setSize(Math.max(1,cv.clientWidth),Math.max(1,cv.clientHeight),false);
+  threeRenderer.shadowMap.enabled=true; threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  threeRenderer.outputColorSpace=THREE.SRGBColorSpace;
+  threeScene.add(new THREE.HemisphereLight(0xe5f4ff,0x36552c,2.0));
+  const sun=new THREE.DirectionalLight(0xffffff,2.25); sun.position.set(-45,85,35); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); threeScene.add(sun);
+  threePitchGroup=new THREE.Group(); threeScene.add(threePitchGroup);
+  // Stadium floor and striped natural-grass pitch.
+  addBox(threePitchGroup,128,.5,190,0,-.42,0,0x253d35);
+  const grass=new THREE.Mesh(new THREE.PlaneGeometry(92,150),new THREE.MeshStandardMaterial({color:0x287a37,roughness:1})); grass.rotation.x=-Math.PI/2; grass.position.y=0; grass.receiveShadow=true; threePitchGroup.add(grass);
+  for(let i=0;i<10;i++){ const stripe=new THREE.Mesh(new THREE.PlaneGeometry(92,15),new THREE.MeshStandardMaterial({color:i%2?0x2d853b:0x267333,roughness:1})); stripe.rotation.x=-Math.PI/2; stripe.position.set(0,.012,-67.5+i*15); threePitchGroup.add(stripe); }
+  const white=0xf5fff2;
+  makeLine([[-46,.07,-75],[46,.07,-75],[46,.07,75],[-46,.07,75],[-46,.07,-75]],white);
+  makeLine([[-46,.07,0],[46,.07,0]],white);
+  const circle=[]; for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;circle.push([9.15*Math.cos(a),.075,9.15*Math.sin(a)]);} makeLine(circle,white);
+  const boxLines=[[-20.16,-75],[20.16,-75],[20.16,-57],[-20.16,-57],[-20.16,-75]]; makeLine(boxLines.map(p=>[p[0],.075,p[1]]),white);
+  makeLine([[-20.16,.075,75],[20.16,.075,75],[20.16,.075,57],[-20.16,.075,57],[-20.16,.075,75]],white);
+  makeLine([[-9.16,.075,-75],[9.16,.075,-75],[9.16,.075,-65],[-9.16,.075,-65],[-9.16,.075,-75]],white);
+  makeLine([[-9.16,.075,75],[9.16,.075,75],[9.16,.075,65],[-9.16,.075,65],[-9.16,.075,75]],white);
+  for(const z of [-64,64]) { const spot=new THREE.Mesh(new THREE.CircleGeometry(.16,12),new THREE.MeshBasicMaterial({color:white})); spot.rotation.x=-Math.PI/2; spot.position.set(0,.08,z); threePitchGroup.add(spot); }
+  const goalMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45});
+  for(const z of [-76.5,76.5]) { const dir=z<0?1:-1; const g=new THREE.Group();
+    const post1=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.44,8),goalMat); post1.position.set(-7.32,1.22,0); g.add(post1);
+    const post2=post1.clone(); post2.position.x=7.32; g.add(post2);
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,14.64,8),goalMat); bar.rotation.z=Math.PI/2; bar.position.set(0,2.44,0); g.add(bar);
+    for(let i=0;i<=8;i++){const x=-7.32+i*1.83; const net=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,2.44,4),new THREE.MeshBasicMaterial({color:0xd9e8ef,transparent:true,opacity:.65}));net.position.set(x,1.22,dir*2.2);g.add(net);}
+    g.position.z=z; threePitchGroup.add(g);
+  }
+  // Raised stands, crowd-colour seats, roof beams and floodlight towers.
+  for(const side of [-1,1]) { for(let tier=0;tier<3;tier++){addBox(threePitchGroup,13,2.4,184,side*(52+tier*4),1.2+tier*2.2,0,[0x344c68,0x425a75,0x253d58][tier]);}
+    for(let i=0;i<36;i++){const seat=new THREE.Mesh(new THREE.BoxGeometry(.8,.65,.8),new THREE.MeshStandardMaterial({color:[0xb8c9d8,0x8c2635,0xd7b34b,0x315e8b][(i+Math.floor(i/18))%4]}));seat.position.set(side*(49+Math.floor(i/18)*4),2.8+(i%3)*.65,-86+(i%18)*9.5);threePitchGroup.add(seat);}
+  }
+  for(const z of [-62,0,62]) for(const side of [-1,1]) {const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,18,8),matColor(0x6d7e8c));pole.position.set(side*58,9,z);threePitchGroup.add(pole);const lamp=new THREE.PointLight(0xffffff,1.1,65);lamp.position.set(side*58,18,z);threeScene.add(lamp);}
+  threePlayerMeshes={};
+  mState.players.forEach(pl=>{const model=createFootballer(pl);threeScene.add(model.group);threePlayerMeshes[pl.id]=model;model.group.position.set(pl.x,0,pl.z);});
+  const ballGeo=new THREE.SphereGeometry(.32,18,14), ballMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55}); threeBallMesh=new THREE.Mesh(ballGeo,ballMat); threeBallMesh.castShadow=true; threeScene.add(threeBallMesh);
+  const ballMark=new THREE.Mesh(new THREE.CircleGeometry(.36,20),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25})); ballMark.rotation.x=-Math.PI/2; ballMark.position.y=.025; threeBallMesh.userData.shadow=ballMark; threeScene.add(ballMark);
+  updateThreeViewport(); window.addEventListener('resize',updateThreeViewport); return true;
+}
+function matColor(c){return new THREE.MeshStandardMaterial({color:c,roughness:.85});}
+function updateThreeViewport(){if(!threeRenderer||!threeCamera)return;const cv=document.getElementById('game-canvas');if(!cv)return;const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight);threeRenderer.setSize(w,h,false);threeCamera.aspect=w/h;threeCamera.updateProjectionMatrix();}
+function updateThreeMatch(now){
+  if(!threeRenderer||!threeScene||!mState)return;
+  const me=mState.players[0];
+  for(const pl of mState.players){const model=threePlayerMeshes[pl.id];if(!model)continue;model.group.position.set(pl.x,0,pl.z);const moving=pl.isMe?Math.hypot(joyVec.x+keyboardVec.x,joyVec.y+keyboardVec.y)>.08:Math.sin(now*.001+model.phase)>.1;const swing=moving?Math.sin(now*.012+model.phase)*.55:Math.sin(now*.002+model.phase)*.035;model.legs[0].hip.rotation.x=swing;model.legs[1].hip.rotation.x=-swing;model.arms[0].pivot.rotation.x=-swing*.65;model.arms[1].pivot.rotation.x=swing*.65;model.group.rotation.y=pl.team==='home'?0:Math.PI;}
+  threeBallMesh.position.set(mState.ball.x,.34,mState.ball.z);const sh=threeBallMesh.userData.shadow;sh.position.x=mState.ball.x;sh.position.z=mState.ball.z;
+  const desired=new THREE.Vector3(me.x*.42,7.2,me.z-12.5);threeCamera.position.lerp(desired,.12);threeCamera.lookAt(me.x*.25,1.0,me.z+12);threeRenderer.render(threeScene,threeCamera);
+}
+function disposeThreeMatch(){window.removeEventListener('resize',updateThreeViewport);if(threeRenderer){threeRenderer.dispose();threeRenderer=null;}threeScene=null;threeCamera=null;threePlayerMeshes={};threeBallMesh=null;threePitchGroup=null;}
+
+function render3DFrame() {
+  if (!mState) return;
+  const now = performance.now(), dt = Math.min(2, lastFrameTime ? (now-lastFrameTime)/16.667 : 1); lastFrameTime = now;
+  if(matchPaused){updateThreeMatch(now);mLoop=requestAnimationFrame(render3DFrame);return;}
+  syncKeyboardMovement();
+  const me = mState.players[0], spd = (0.75 + (myPlayerCareer.stats.pace - 65) * 0.015) * (sprintOn ? 1.45 : 1) * dt;
+  let inputX = joyVec.x + keyboardVec.x, inputY = joyVec.y + keyboardVec.y, inputLen = Math.hypot(inputX,inputY);
+  if (inputLen > 1) { inputX /= inputLen; inputY /= inputLen; }
+  me.x = Math.max(-44, Math.min(44, me.x + inputX * spd));
+  me.z = Math.max(-68, Math.min(72, me.z + inputY * spd));
+  cameraZ += ((me.z - 4) - cameraZ) * Math.min(1, 0.22 * dt);
+  cameraX += (me.x - cameraX) * Math.min(1, 0.22 * dt);
+
+  const b = mState.ball;
+  mState.players.forEach(pl => {
+    if (pl.isMe) return;
+    if (pl.role === 'gk') {
+      const goalZ = pl.team === 'home' ? -69 : 69;
+      const defendX = Math.max(-12, Math.min(12, b.x * 0.72));
+      pl.x += (defendX - pl.x) * Math.min(1, 0.12 * dt);
+      pl.z += (goalZ - pl.z) * Math.min(1, 0.08 * dt);
+      const towardOwnGoal = pl.team === 'home' ? b.z < -53 && b.vz < 0 : b.z > 53 && b.vz > 0;
+      if (!b.owner && towardOwnGoal && Math.hypot(pl.x-b.x, pl.z-b.z) < 11) {
+        b.owner = pl.id; b.vx = 0; b.vz = 0;
+        b.z = pl.team === 'home' ? -66 : 66;
+      }
+      return;
+    }
+    if (b.owner === pl.id) {
+      const attackDir = pl.team === 'home' ? 1 : -1;
+      pl.z += attackDir * 0.62 * dt;
+      const closeMate = mState.players.find(q => q.team === pl.team && q.id !== pl.id && q.role !== 'gk' && Math.abs(q.z-pl.z)>8);
+      if (closeMate && Math.random() < 0.006 * dt) {
+        b.owner = closeMate.id; mState.prevPasser = mState.lastPasser; mState.lastPasser = pl.id;
+      } else if ((pl.team === 'home' ? pl.z > 48 : pl.z < -48) && Math.random() < 0.035 * dt) {
+        b.owner = null; b.vx = (Math.random() - 0.5) * 1.1; b.vz = attackDir * 3.2;
+      }
+    } else {
+      const sameTeamHasBall = b.owner && mState.players.some(q => q.id === b.owner && q.team === pl.team);
+      let tx, tz;
+      if (!b.owner) { tx = b.x; tz = b.z; }
+      else if (sameTeamHasBall) {
+        const attackDir = pl.team === 'home' ? 1 : -1;
+        tx = Math.max(-38, Math.min(38, b.x + (pl.role === 'forward' ? 14 : -14)));
+        tz = b.z - attackDir * (pl.role === 'forward' ? 16 : 9);
+      } else {
+        tx = b.x + (pl.role === 'forward' ? 5 : 0); tz = b.z;
+      }
+      const aiSpeed = pl.team === 'away' ? 0.075 : 0.06;
+      pl.x += (tx - pl.x) * Math.min(1, aiSpeed * dt);
+      pl.z += (tz - pl.z) * Math.min(1, aiSpeed * dt);
+      if (!b.owner && Math.hypot(pl.x-b.x,pl.z-b.z)<5.5 && Math.hypot(b.vx,b.vz)<2.8) b.owner=pl.id;
+    }
+  });
+
+  if (b.owner) {
+    const ow = mState.players.find(pl => pl.id === b.owner);
+    if (ow) { b.x = ow.x; b.z = ow.z + (ow.team === 'home' ? 2 : -2); }
+  } else {
+    b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= Math.pow(0.97, dt); b.vz *= Math.pow(0.97, dt);
+    if (Math.abs(b.x) > 45) b.vx *= -0.8;
+    mState.players.forEach(pl => { if (Math.hypot(pl.x - b.x, pl.z - b.z) < 4.2 && Math.hypot(b.vx, b.vz) < 2.2) b.owner = pl.id; });
+  }
+
+  // Вратарь может отбить мяч перед линией ворот.
+  if (!b.owner && Math.abs(b.z) > 61 && Math.abs(b.x) < 15) {
+    const keeper = mState.players.find(pl => pl.role === 'gk' && (pl.team === 'home' ? b.z < 0 : b.z > 0));
+    if (keeper && Math.hypot(keeper.x-b.x, keeper.z-b.z) < 9 && Math.hypot(b.vx,b.vz) > 1.2) {
+      b.vz *= -0.72; b.vx += (Math.random()-0.5)*1.1; b.z = keeper.team === 'home' ? -59 : 59;
+    }
+  }
+  if (b.z > 74 && Math.abs(b.x) < 16) {
+    mState.hScore++;
+    if (mState.lastPasser === 'me') mState.myGoals++;
+    else if (mState.prevPasser === 'me') mState.myAssists++;
+    updateMatchHUD(); resetPositions();
+  } else if (b.z < -74 && Math.abs(b.x) < 16) { mState.aScore++; updateMatchHUD(); resetPositions(); }
+  else if (Math.abs(b.z) > 76) resetPositions();
+
+  updateThreeMatch(now);
+  mLoop = requestAnimationFrame(render3DFrame);
+}
+
+function resetPositions() { mState.ball = { x: 0, z: 0, vx: 0, vz: 0, owner: 'me' }; mState.players[0].x = 0; mState.players[0].z = -10; cameraZ = -14; cameraX = 0; }
+function toggleMatchSettings() { const mod = document.getElementById('match-settings-modal'); mod.style.display = mod.style.display === 'block' ? 'none' : 'block'; }
+function skipMatchToEnd() { mState.hScore += Math.floor(Math.random() * 2); mState.aScore += Math.floor(Math.random() * 2); if (Math.random() < 0.45) mState.myGoals++; finish3DMatch(); }
+
+function finish3DMatch() {
+  if (!mState || matchEnded) return; matchEnded = true;
+  clearInterval(mTimerInt); mTimerInt = null;
+  if (mLoop) cancelAnimationFrame(mLoop); mLoop = null; cancelAnimationFrame(mLoop); window.removeEventListener('keydown', handleMatchKeys); window.removeEventListener('keyup', handleMatchKeyUp); joyVec = {x:0,y:0}; keyboardVec = {x:0,y:0}; sprintOn = false; matchKeys.clear();
+  document.getElementById('match-fullscreen').style.display = 'none';
+  disposeThreeMatch();
+  const p = myPlayerCareer;
+  if (!p) { mState = null; showScreen('screen-play-career-menu'); return; }
+  p.goals = (Number(p.goals) || 0) + mState.myGoals; p.assists = (Number(p.assists) || 0) + mState.myAssists; p.matchNum = (Number(p.matchNum) || 1) + 1;
+  p.nextOpp = null; p.lastMatch = { home:mState.home, away:mState.away, homeScore:mState.hScore, awayScore:mState.aScore, goals:mState.myGoals, assists:mState.myAssists };
+  const dTrust = (mState.myGoals * 6) + (mState.myAssists * 4) + (mState.goodPasses > 1 ? 3 : -2) + (mState.hScore > mState.aScore ? 4 : -2);
+  p.trust = Math.max(10, Math.min(100, p.trust + dTrust));
+  if (mState.myGoals > 0) p.ovr = Math.min(99, p.ovr + 1);
+  localStorage.setItem('zfa_3d_player', JSON.stringify(p));
+  addSeasonXP(30 + mState.myGoals * 10 + mState.myAssists * 5);
+  alert('🏁 МАТЧ ОКОНЧЕН!\n' + mState.home + ' ' + mState.hScore + ' : ' + mState.aScore + ' ' + mState.away + '\nТвои голы: ' + mState.myGoals + ' | Ассисты: ' + mState.myAssists + '\nДоверие тренера: ' + p.trust + '%');
+  mState = null; updatePlayerHub(); showScreen('screen-player-hub');
+}
+
+function initLeagueStats(lObj) {
+  const s = {};
+  Object.keys(lObj).forEach(l => {
+    s[l] = { round: 1, maxRounds: l === 'Лига Чемпионов' ? 8 : 38, table: {}, goals: {}, assists: {} };
+    Object.keys(lObj[l]).forEach(c => { s[l].table[c] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; });
+  });
+  return s;
+}
+function saveCareer() { localStorage.setItem('zfa_career_data', JSON.stringify(careerData)); }
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function syncCareerLeagues() {
+  if (!careerData || !careerData.leagues) return;
+  Object.entries(DEFAULT_LEAGUES).forEach(([league, clubs]) => {
+    if (!careerData.leagues[league]) careerData.leagues[league] = JSON.parse(JSON.stringify(clubs));
+  });
+  if (!careerData.stats) careerData.stats = {};
+  Object.keys(careerData.leagues).forEach(league => {
+    const clubs = careerData.leagues[league] || {};
+    if (!careerData.stats[league]) careerData.stats[league] = initLeagueStats({[league]:clubs})[league];
+    const st = careerData.stats[league];
+    if (!st.table) st.table = {};
+    if (!st.goals) st.goals = {};
+    if (!st.assists) st.assists = {};
+    Object.keys(clubs).forEach(club => { if (!st.table[club]) st.table[club] = {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; });
+  });
+  saveCareer();
+}
+function refreshSimLeagueOptions(preferred) {
+  const sel = document.getElementById('sim-league');
+  if (!sel || !careerData || !careerData.leagues) return;
+  const previous = preferred || sel.value;
+  sel.innerHTML = '';
+  Object.keys(careerData.leagues).forEach(league => {
+    if (careerData.leagues[league] && Object.keys(careerData.leagues[league]).length) sel.appendChild(el('option', {value:league}, league));
+  });
+  if (previous && [...sel.options].some(o => o.value === previous)) sel.value = previous;
+}
+function openSimMenu() {
+  if (careerData) { syncCareerLeagues(); refreshSimLeagueOptions(); }
+  document.getElementById('btn-continue').style.display = careerData ? 'block' : 'none';
+  showScreen('screen-career-select');
+}
+function chooseSimCareerType(type) {
+  simCareerType = type;
+  const label = document.getElementById('sim-mode-selected');
+  if (label) label.innerText = 'Карьера за: ' + type;
+  const ownWrap = document.getElementById('own-club-name-wrap');
+  if (ownWrap) ownWrap.style.display = type === 'Свой Клуб' ? 'block' : 'none';
+  showScreen('screen-career-setup');
+}
+function expandLeaguesTo21Clubs(leagues) {
+  // Не подмешиваем случайные клубы: состав пакета остаётся точным.
+  return leagues;
+}
+
+function createCareer() {
+  const y = document.getElementById('setup-year').value, n = document.getElementById('setup-name').value.trim() || 'RAYOR Winter';
+  const lc = expandLeaguesTo21Clubs(JSON.parse(JSON.stringify(DEFAULT_LEAGUES)));
+  const ownClub = document.getElementById('setup-own-club-name')?.value.trim() || '';
+  const selectedOwnClub = simCareerType === 'Свой Клуб' ? (ownClub || 'RAYOR FC') : '';
+  if (selectedOwnClub) {
+    if (!lc['АПЛ'][selectedOwnClub]) lc['АПЛ'][selectedOwnClub] = ['Капитан клуба', 'Игрок 2', 'Игрок 3', 'Игрок 4'];
+  }
+  careerData = { name: n, year: y, mode: simCareerType, ownClub: selectedOwnClub, leagues: lc, stats: initLeagueStats(lc) };
+  saveCareer();
+  syncCareerLeagues();
+  refreshSimLeagueOptions();
+  document.getElementById('sim-header').innerText = 'Симуляция лиг • Карьера за: ' + simCareerType;
+  document.getElementById('sim-output-area').style.display = 'none'; showScreen('screen-sim');
+}
+
+function simulateMatchday() {
+  if (!careerData || !careerData.leagues) { alert('Сначала создай карьеру симуляции.'); return; }
+  syncCareerLeagues();
+  refreshSimLeagueOptions();
+  const selector = document.getElementById('sim-league');
+  let l = selector && selector.value;
+  let clubs = careerData.leagues[l];
+  if (!clubs || !Object.keys(clubs).length) {
+    const aliases = {'АПЛ':['Premier League','Английская Премьер-лига'],'Ла Лига':['La Liga'],'Серия А':['Serie A'],'Бундеслига':['Bundesliga'],'Лига 1':['Ligue 1']};
+    const alias = Object.entries(aliases).find(([key, vals]) => key === l || vals.includes(l));
+    if (alias) { l = alias[0]; clubs = careerData.leagues[l] || DEFAULT_LEAGUES[l]; }
+  }
+  if (!clubs || Object.keys(clubs).length < 2) {
+    const available = Object.keys(careerData.leagues).find(name => Object.keys(careerData.leagues[name] || {}).length >= 2);
+    if (available) { l = available; clubs = careerData.leagues[l]; if (selector) selector.value = l; }
+  }
+  if (!clubs || Object.keys(clubs).length < 2) { alert('В сохранении пока нет доступной лиги с двумя клубами. Выбери пак в настройках и открой симуляцию снова.'); return; }
+  const st = careerData.stats[l] || (careerData.stats[l] = initLeagueStats({[l]:clubs})[l]);
+  if (!st.table) st.table = {};
+  if (!st.goals) st.goals = {};
+  if (!st.assists) st.assists = {};
+  Object.keys(clubs).forEach(cl => { if (!st.table[cl]) st.table[cl]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; });
+  if (!st.assists) st.assists = {};
+  const allNames = Object.keys(clubs).sort(() => Math.random() - 0.5);
+  const names = allNames.slice();
+  if (names.length % 2) names.pop();
+  if (names.length < 2) { alert('В выбранной лиге должно быть минимум два клуба.'); return; }
+
+  let rep = '🏆 ' + l.toUpperCase() + ' — ДЕНЬ / ТУР ' + st.round + ' • ИГРАЮТ ' + names.length + ' КОМАНД • ' + st.maxRounds + ' (' + careerData.year + ' г.)\n====================================\n\n';
+  function pick(sq) { const c = sq.filter(p => p.includes('⭐')); return (c.length > 0 && Math.random() < 0.65) ? c[Math.floor(Math.random() * c.length)] : sq[Math.floor(Math.random() * sq.length)]; }
+
+  for (let i = 0; i < names.length - 1; i += 2) {
+    const hT = names[i], aT = names[i + 1], hS = clubs[hT], aS = clubs[aT];
+    const hG = Math.floor(Math.random() * 4), aG = Math.floor(Math.random() * 4);
+    st.table[hT].p++; st.table[aT].p++; st.table[hT].gf += hG; st.table[hT].ga += aG; st.table[aT].gf += aG; st.table[aT].ga += hG;
+    if (hG > aG) { st.table[hT].w++; st.table[hT].pts += 3; st.table[aT].l++; }
+    else if (aG > hG) { st.table[aT].w++; st.table[aT].pts += 3; st.table[hT].l++; }
+    else { st.table[hT].d++; st.table[aT].d++; st.table[hT].pts++; st.table[aT].pts++; }
+
+    let ev = [];
+    for (let g = 0; g < hG; g++) { const m = Math.floor(Math.random() * 89) + 1, sc = pick(hS), as = pick(hS); st.goals[sc] = (st.goals[sc] || 0) + 1; if (sc !== as) st.assists[as] = (st.assists[as] || 0) + 1; ev.push({ m, t: '⚽ ' + m + "' ГОЛ! " + sc + (sc !== as ? ' (ассист: ' + as + ')' : '') + ' [' + hT + ']' }); }
+    for (let g = 0; g < aG; g++) { const m = Math.floor(Math.random() * 89) + 1, sc = pick(aS), as = pick(aS); st.goals[sc] = (st.goals[sc] || 0) + 1; if (sc !== as) st.assists[as] = (st.assists[as] || 0) + 1; ev.push({ m, t: '⚽ ' + m + "' ГОЛ! " + sc + (sc !== as ? ' (ассист: ' + as + ')' : '') + ' [' + aT + ']' }); }
+    if (Math.random() < 0.75) { const m = Math.floor(Math.random() * 88) + 2, h = Math.random() < 0.5; ev.push({ m, t: (Math.random() < 0.15 ? '🟥 Красная ' : '🟨 Желтая ') + m + "' — " + pick(h ? hS : aS) + ' [' + (h ? hT : aT) + ']' }); }
+    if (Math.random() < 0.25) { const m = Math.floor(Math.random() * 80) + 5, h = Math.random() < 0.5; ev.push({ m, t: '🚑 ' + m + "' Травма! " + pick(h ? hS : aS) + ' [' + (h ? hT : aT) + ']' }); }
+    const mm = Math.floor(Math.random() * 85) + 3, mh = Math.random() < 0.5;
+    ev.push({ m: mm, t: '🔥 ' + mm + "' Опасный момент от " + pick(mh ? hS : aS) + ' [' + (mh ? hT : aT) + ']' });
+    ev.sort((a, b) => a.m - b.m);
+    rep += '🏟 ' + hT + ' ' + hG + ' : ' + aG + ' ' + aT + '\n';
+    ev.forEach(e => { rep += '   ' + e.t + '\n'; });
+    rep += '\n';
+  }
+
+  const sorted = Object.keys(st.table).sort((a, b) => st.table[b].pts - st.table[a].pts || (st.table[b].gf - st.table[b].ga) - (st.table[a].gf - st.table[a].ga));
+  rep += '📊 ТУРНИРНАЯ ТАБЛИЦА (' + l + '):\n';
+  sorted.forEach((c, idx) => { const r = st.table[c]; rep += (idx + 1) + '. ' + c + ' — ' + r.pts + ' очк. (И:' + r.p + ' В:' + r.w + ' Н:' + r.d + ' П:' + r.l + ' М:' + r.gf + '-' + r.ga + ')\n'; });
+
+  const topG = Object.entries(st.goals).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  rep += '\n⚽ ЛИДЕРЫ ПО ГОЛАМ:\n';
+  topG.forEach((it, idx) => { rep += (idx + 1) + '. ' + it[0] + ' — ' + it[1] + ' гол.\n'; });
+
+  const topA = Object.entries(st.assists).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  rep += '\n👟 ЛИДЕРЫ ПО АССИСТАМ:\n';
+  topA.forEach((it, idx) => { rep += (idx + 1) + '. ' + it[0] + ' — ' + it[1] + ' асс.\n'; });
+
+  st.round = st.round >= st.maxRounds ? 1 : st.round + 1;
+  saveCareer();
+  document.getElementById('sim-result-text').innerText = rep;
+  document.getElementById('sim-output-area').style.display = 'block';
+}
+function openPlayersMenu() {
+  if (!careerData) { document.getElementById('no-career-warning').style.display = 'block'; document.getElementById('player-form-area').style.display = 'none'; }
+  else { document.getElementById('no-career-warning').style.display = 'none'; document.getElementById('player-form-area').style.display = 'block'; const lS = document.getElementById('p-league'); lS.innerHTML = ''; Object.keys(careerData.leagues).forEach(l => lS.appendChild(el('option', { value: l }, l))); updateClubDropdown(); }
+  showScreen('screen-players');
+}
+function updateClubDropdown() { const l = document.getElementById('p-league').value, cS = document.getElementById('p-club'); cS.innerHTML = ''; Object.keys(careerData.leagues[l]).forEach(c => cS.appendChild(el('option', { value: c }, c))); renderClubSquad(); }
+
+function renderClubSquad() {
+  const l = document.getElementById('p-league').value, c = document.getElementById('p-club').value, box = document.getElementById('current-squad-list');
+  box.innerHTML = '';
+  const badgeCode = PACK_BADGES[c] || c.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+  const badgeColors = getKit(c);
+  box.appendChild(el('div',{style:'display:flex;align-items:center;gap:8px;margin:5px 0 10px;font-size:10px;color:#fff'},[el('span',{style:`display:inline-grid;place-items:center;width:34px;height:38px;clip-path:polygon(8% 0,92% 0,86% 76%,50% 100%,14% 76%);background:linear-gradient(135deg,${badgeColors[0]},${badgeColors[1]});font-weight:bold;text-shadow:0 1px 2px #000`},badgeCode),el('b',null,c)]));
+  const quickRow = el('div', { style: 'display:flex;gap:6px;margin-bottom:8px;' }, [
+    el('input', { type: 'text', id: 'quick-p-name', placeholder: 'Быстро добавить игрока...', style: 'margin:0;' }),
+    el('button', { class: 'mc-btn green', style: 'width:auto;padding:10px;margin:0;', onclick: () => { const v = document.getElementById('quick-p-name').value.trim(); if (v) { careerData.leagues[l][c].push(v); saveCareer(); renderClubSquad(); } } }, '+')
+  ]);
+  box.appendChild(quickRow);
+  (careerData.leagues[l][c] || []).forEach((pl, idx) => {
+    box.appendChild(el('div', { class: 'squad-item' }, [
+      el('span', null, pl),
+      el('button', { class: 'del-mini', onclick: () => { if (careerData.leagues[l][c].length > 1) { careerData.leagues[l][c].splice(idx, 1); saveCareer(); renderClubSquad(); } } }, '✖')
+    ]));
+  });
+}
+
+function addCustomPlayer() {
+  const l = document.getElementById('p-league').value, c = document.getElementById('p-club').value, name = document.getElementById('p-name').value.trim();
+  const age = document.getElementById('p-age').value.trim() || '18', country = document.getElementById('p-country').value.trim() || 'Не указана';
+  const num = document.getElementById('p-number').value.trim() || '10', pos = document.getElementById('p-pos').value;
+  const price = document.getElementById('p-price').value.trim() || '€10M', goal = document.getElementById('p-goal').value.trim() || 'Стать легендой';
+  if (!name) { alert('Введите имя!'); return; }
+  careerData.leagues[l][c].push('⭐ ' + name); saveCareer();
+  document.getElementById('res-player-text').innerText = '🚨⭐ PLAYER ANNOUNCEMENT\nЗнакомьтесь с игроком, который готов оставить свой след в истории виртуального футбола!\n\n👤 Имя: ' + name + '\n🎂 Возраст: ' + age + '\n🌍 Страна: ' + country + '\n🏟 Клуб: ' + c + '\n👕 Номер: ' + num + '\n⚽ Позиция: ' + pos + '\n💎 Стоимость: ' + price + '\n📈 Цель сезона: ' + goal + '\n\n«Я пришёл не просто играть. Я пришёл побеждать».\n🔥 Следите за его карьерой — впереди большие события!';
+  const ph = document.getElementById('p-photo'), img = document.getElementById('res-player-img');
+  if (ph.files && ph.files[0]) { const r = new FileReader(); r.onload = e => { img.src = e.target.result; img.style.display = 'block'; }; r.readAsDataURL(ph.files[0]); } else img.style.display = 'none';
+  document.getElementById('player-form-area').style.display = 'none'; document.getElementById('player-card-result').style.display = 'block';
+}
+function resetPlayerForm() { document.getElementById('player-card-result').style.display = 'none'; document.getElementById('player-form-area').style.display = 'block'; renderClubSquad(); }
+function openDonationPass() {
+  seasonPassView = 'paid';
+  renderSeasonPass();
+  showScreen('screen-season-pass');
+}
+
+function redeemGameCode() {
+  const input=document.getElementById('redeem-code-input'), status=document.getElementById('redeem-code-status');
+  const code=(input?.value||'').trim().toUpperCase();
+  if(!code){status.innerText='Сначала введи код.';return;}
+  if(redeemedGameCodes.includes(code)){status.innerText='Этот код уже использован на этом устройстве.';return;}
+  if(code==='RELEASE'){
+    const pool=['Украшение профиля: Снежный ореол','Украшение профиля: Ледяные частицы','Украшение профиля: Полярное сияние','Украшение профиля: Золотые снежинки','Украшение профиля: Ледяная аура','Украшение профиля: Звёздный снег'];
+    const item=pool[Math.floor(Math.random()*pool.length)]; seasonData.inventory.push(item);
+    seasonData.profileDecorations=seasonData.profileDecorations||[]; seasonData.profileDecorations.push(item);
+    redeemedGameCodes.push(code); localStorage.setItem('rayor_redeemed_codes',JSON.stringify(redeemedGameCodes)); saveSeason();
+    status.innerText='Успешно! Получено случайное украшение: '+item; alert('🎁 RELEASE: '+item);
+  } else if(code==='EZCODE'){
+    // Код лишь переводит игрока на платную вкладку пропуска. Награды, XP и покупка не меняются.
+    openDonationPass();
+    status.innerText='EZCODE принят: открыт Донат Пасс. Награды не выданы.';
+    input.value='';
+    return;
+  } else { status.innerText='Неверный код.'; return; }
+  input.value='';
+}
+
+function exportAccountFile() { const d = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes }), b = new Blob([d], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'Rayon Leagues Account.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); showBackupTextBox(); }
+function showBackupTextBox() { document.getElementById('backup-text-area').style.display = 'block'; document.getElementById('backup-json-box').value = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes }); }
+function importAccountFile(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => loadRawAcc(e.target.result); r.readAsText(f); }
+function importFromText() { loadRawAcc(document.getElementById('backup-json-box').value); }
+function loadRawAcc(str) { try { const p = JSON.parse(str); if (!p || typeof p !== 'object') throw new Error('invalid'); if (p.careerData && p.careerData.leagues) { careerData = p.careerData; saveCareer(); } if (p.myPlayerCareer && p.myPlayerCareer.name) { myPlayerCareer = p.myPlayerCareer; localStorage.setItem('zfa_3d_player', JSON.stringify(myPlayerCareer)); } if (p.coachCareer) { coachCareer = p.coachCareer; localStorage.setItem('zfa_coach_career', JSON.stringify(coachCareer)); } if (p.seasonData) { seasonData = p.seasonData; if (!Array.isArray(seasonData.claimed)) seasonData.claimed=[]; if (!Array.isArray(seasonData.inventory)) seasonData.inventory=[]; saveSeason(); } if (p.releaseEvent) { releaseEvent=p.releaseEvent; saveReleaseEvent(); } if (Array.isArray(p.redeemedGameCodes)) { redeemedGameCodes=p.redeemedGameCodes; localStorage.setItem('rayor_redeemed_codes',JSON.stringify(redeemedGameCodes)); } alert('✅ Аккаунт загружен!'); showScreen('screen-main'); } catch (e) { alert('❌ Файл повреждён или имеет неверный формат.'); } }
+function copyText(id, btn) { const t = document.getElementById(id).innerText, ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); if (btn) { const o = btn.innerText; btn.innerText = '✅ СКОПИРОВАНО!'; setTimeout(() => btn.innerText = o, 1500); } }
+function copyTextarea(id, btn) { const b = document.getElementById(id); b.select(); document.execCommand('copy'); if (btn) { const o = btn.innerText; btn.innerText = '✅ КОД СКОПИРОВАНО!'; setTimeout(() => btn.innerText = o, 1500); } }
+function resetAllData() { if (confirm('Сбросить лиги?')) { localStorage.removeItem('zfa_career_data'); careerData = null; showScreen('screen-main'); } }
+function addSeasonXP(amount) {
+  seasonData.xp = Math.max(0, Number(seasonData.xp) || 0) + Math.max(0, Number(amount) || 0);
+  saveSeason(); renderSeasonPass();
+}
+const FREE_REWARD_NAMES = [
+  'Зимние монеты ×100','Снежинка — значок профиля','Рамка аватара: Лёд','Зимний титул: Новичок',
+  'Зимние монеты ×150','Наклейка: Снеговик','Фон профиля: Снежный вечер','Зимние монеты ×200',
+  'Аватарка: Синий мороз','Значок: Снежный гол','Зимние монеты ×250','Эмблема: Ледяной мяч',
+  'Рамка профиля: Иней','Зимние монеты ×300','Баннер профиля: Снежная арена','Титул: Игрок зимы',
+  'Стикер: Пингвин','Зимние монеты ×350','Аватарка: Полярная ночь','Значок: Снежный чемпион',
+  'Рамка аватара: Серебро','Зимние монеты ×400','Баннер: Ледяной стадион','Титул: Мастер снега',
+  'Стикерпак: Зима','Аватарка: Северное сияние','Зимние монеты ×500','Рамка профиля: Кристалл',
+  'Баннер: Зимний финал','Титул: Легенда зимы'
+];
+const PAID_REWARD_NAMES = [
+  'Эксклюзивная рамка: Северный лёд','Аватарка: Зимний дракон','Баннер профиля: Полярное сияние',
+  'Украшение профиля: Снежные искры','Титул: Хранитель зимы','Эксклюзивная эмблема: Кристалл',
+  'Аватарка: Ледяной волк','Баннер: Королевство снега','Рамка: Золотая метель','Стикерпак: Ледяные герои',
+  'Украшение профиля: Снежный ореол','Титул: Повелитель холода','Аватарка: Северный страж','Баннер: Зимний чемпион',
+  'Рамка: Сапфировая корона','Эффект профиля: Снежный след','Эмблема: Ледяная звезда','Титул: Король зимы',
+  'Аватарка: Кибер-снеговик','Баннер: Ночная метель','Рамка: Полярный свет','Украшение: Ледяные частицы',
+  'Стикерпак: Зимний клуб','Титул: Легенда RAYOR','Аватарка: Дракон метели','Баннер: Арена северного сияния',
+  'Рамка: Кристальная','Украшение профиля: Золотые снежинки','Титул: Абсолют зимы','Элитный комплект: Зимняя корона',
+  'Аватарка: Ледяной феникс','Баннер: Сияние над ареной','Рамка: Алмазная метель','Украшение профиля: Звёздный снег',
+  'Титул: Властелин арены','Эмблема: Северная корона','Аватарка: Король снегов','Баннер: Хрустальный дворец',
+  'Рамка: Легендарный лёд','Эффект профиля: Полярное сияние','Стикерпак: Зимняя легенда','Титул: Вечная зима',
+  'Аватарка: Страж ледника','Баннер: Финал зимы','Рамка: Королевский иней','Украшение: Ледяная аура',
+  'Эмблема: Золотой дракон','Титул: Чемпион Севера','Аватарка: Снежный чемпион','Баннер: Зал славы зимы',
+  'Рамка: Абсолютный кристалл','Украшение профиля: Снежная корона','Титул: Мифический игрок','Аватарка: Дух метели',
+  'Баннер: Вершина Севера','Комплект: Абсолютная зима','Аватарка: Звёздный страж','Рамка: Сияющий сапфир','Баннер: Ледяной трон','Титул: Вечный чемпион'
+];
+const FREE_REWARDS = FREE_REWARD_NAMES.map((reward,i)=>({xp:(i+1)*100,reward,title:'Бесплатная награда'}));
+const PAID_REWARDS = PAID_REWARD_NAMES.map((reward,i)=>({xp:(i+1)*100,reward,title:'Донат награда'}));
+function setSeasonPassView(view) {
+  seasonPassView = view === 'paid' ? 'paid' : 'free';
+  renderSeasonPass();
+}
+function requestWinterPassPurchase() {
+  alert('Донат Пасс (Зима) подготовлен, но реальная оплата ещё не подключена. Для покупки через Telegram Stars нужен платёжный бот и сервер. Награды платной ветки останутся закрытыми до подтверждённой оплаты.');
+}
+function renderSeasonPass() {
+  const progress=document.getElementById('pass-progress'), box=document.getElementById('pass-rewards');
+  if(!progress||!box)return;
+  const freeCount=seasonData.freeClaimed.length, paidCount=seasonData.paidClaimed.length;
+  progress.innerText='Очки сезона: '+seasonData.xp+' XP\nБесплатный пропуск: '+freeCount+'/30 • Донат Пасс (Зима): '+(seasonData.winterPassActive?paidCount+'/60':'закрыт');
+  const freeTab=document.getElementById('pass-free-tab'), paidTab=document.getElementById('pass-paid-tab');
+  if(freeTab) freeTab.className='mc-btn '+(seasonPassView==='free'?'blue':'');
+  if(paidTab) paidTab.className='mc-btn '+(seasonPassView==='paid'?'gold':'');
+  const status=document.getElementById('winter-pass-status'), buy=document.getElementById('winter-pass-buy');
+  if(status) status.innerText=seasonPassView==='free'
+    ? 'БЕСПЛАТНАЯ ВЕТКА • 30 наград. Зарабатывай XP в матчах и событиях.'
+    : (seasonData.winterPassActive?'ДОНАТ ПАСС АКТИВЕН • 60 эксклюзивных наград.':'ДОНАТ ПАСС ЗИМА • 60 эксклюзивных наград. Требуется подтверждённая покупка.');
+  if(buy) buy.style.display=seasonPassView==='paid'&&!seasonData.winterPassActive?'block':'none';
+  box.innerHTML='';
+  const rewards=seasonPassView==='free'?FREE_REWARDS:PAID_REWARDS;
+  const claimed=seasonPassView==='free'?seasonData.freeClaimed:seasonData.paidClaimed;
+  rewards.forEach((r,i)=>{
+    const isClaimed=claimed.includes(i), ready=seasonData.xp>=r.xp;
+    const lockedPaid=seasonPassView==='paid'&&!seasonData.winterPassActive;
+    const row=el('div',{class:'reward-row'+(isClaimed?' claimed':'')},[
+      el('span',null,'Уровень '+(i+1)+' / '+rewards.length+'\n'+r.reward+'\n'+r.xp+' XP'),
+      el('button',{class:'pt-btn'+(!ready||isClaimed||lockedPaid?' minus':''),disabled:!ready||isClaimed||lockedPaid,onclick:()=>claimSeasonReward(seasonPassView,i)},isClaimed?'✓':lockedPaid?'🔒':ready?'Забрать':'🔒')
+    ]);
+    box.appendChild(row);
+  });
+}
+function claimSeasonReward(track,index) {
+  const rewards=track==='paid'?PAID_REWARDS:FREE_REWARDS, r=rewards[index];
+  const claimed=track==='paid'?seasonData.paidClaimed:seasonData.freeClaimed;
+  if(!r||seasonData.xp<r.xp||claimed.includes(index)||(track==='paid'&&!seasonData.winterPassActive))return;
+  claimed.push(index);
+  seasonData.inventory.push(r.reward);
+  saveSeason();renderSeasonPass();
+  alert('🎁 Получена награда: '+r.reward);
+}
+const RELEASE_DAILY_REWARDS = Array.from({length:31},(_,i)=>{
+  const day=i+1;
+  if(day===24)return {day,xp:300,item:'Легендарный баннер профиля: Рождественская ночь',special:true};
+  if(day===30)return {day,xp:400,item:'Эксклюзивная аватарка: Ледяной дракон',special:true};
+  if(day===31)return {day,xp:600,item:'Мифическая рамка профиля + титул: Легенда 2026',special:true};
+  const items=[
+    'Зимние монеты ×50','Значок: Снежинка','Стикер: Снеговик','Зимние монеты ×75',
+    'Аватарка: Сосулька','Титул: Новичок зимы','Рамка профиля: Иней','Зимние монеты ×100',
+    'Баннер: Снежное поле','Стикер: Пингвин','Значок: Гол зимы','Зимние монеты ×125',
+    'Аватарка: Полярная ночь','Рамка: Ледяной узор','Титул: Снежный игрок','Зимние монеты ×150',
+    'Баннер: Зимний стадион','Стикерпак: Снежки','Значок: Снежный мяч','Зимние монеты ×175',
+    'Аватарка: Северное сияние','Рамка: Кристалл','Титул: Мастер зимы','Зимний набор: Праздник',
+    'Баннер: Хрустальный лёд','Стикер: Зимний дракон','Значок: Чемпион метели','Зимние монеты ×200'
+  ];
+  return {day,xp:25+(day%4)*5,item:items[(day-1)%items.length],special:false};
+});
+function localDateKey(date) {
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+function claimDailyReleaseReward() {
+  const now=new Date();
+  if(now.getMonth()!==11){alert('Ежедневные награды доступны с 1 по 31 декабря.');return;}
+  const day=now.getDate(), key=localDateKey(now), reward=RELEASE_DAILY_REWARDS[day-1];
+  if(releaseEvent.claimedDays.includes(key)){alert('Награда за сегодня уже получена. Возвращайся завтра.');return;}
+  releaseEvent.claimedDays.push(key);
+  releaseEvent.tasks=releaseEvent.claimedDays.length;
+  saveReleaseEvent();
+  seasonData.inventory.push(reward.item);
+  addSeasonXP(reward.xp);
+  renderReleaseEvent();
+  alert('🎁 Награда получена: '+reward.item+'\\n+'+reward.xp+' XP');
+}
+function renderReleaseEvent() {
+  const info=document.getElementById('release-event-info'),calendar=document.getElementById('release-calendar'),button=document.getElementById('claim-daily-reward');
+  if(!info||!calendar)return;
+  const now=new Date(), inDecember=now.getMonth()===11, day=inDecember?now.getDate():0, year=now.getFullYear(), key=inDecember?localDateKey(now):'';
+  const claimedToday=key&&releaseEvent.claimedDays.includes(key);
+  info.innerText=inDecember
+    ? 'Декабрь '+year+' • День '+day+'/31 • Получено наград: '+releaseEvent.claimedDays.filter(x=>x.startsWith(year+'-12-')).length+'/31'
+    : 'Ивент проходит с 1 по 31 декабря. Сейчас доступен просмотр календаря.';
+  if(button){button.disabled=!inDecember||claimedToday;button.className='mc-btn '+(claimedToday?'disabled':'green');button.innerText=claimedToday?'✓ Награда за сегодня получена':'🎁 Забрать награду дня';}
+  calendar.innerHTML='';
+  RELEASE_DAILY_REWARDS.forEach(r=>{
+    const date=new Date(year,11,r.day), dateKey=localDateKey(date), claimed=releaseEvent.claimedDays.includes(dateKey);
+    const isToday=inDecember&&r.day===day, past=inDecember&&r.day<day, future=!inDecember||r.day>day;
+    let state=claimed?'✓ Получено':isToday?'ДОСТУПНО':past?'Пропущено':'Закрыто';
+    const cls='day-card'+(r.special?' special':'')+(claimed?' claimed':'')+(isToday&&!claimed?' today':'')+(past&&!claimed?' missed':'');
+    calendar.appendChild(el('div',{class:cls,title:r.item},'🎁 '+r.day+' декабря\\n'+state+(r.special?'\\n★ Особая':'') ));
+  });
+}
+function submitSupport() {
+  const topic=document.getElementById('support-topic').value, message=document.getElementById('support-message').value.trim();
+  if(!message){alert('Напиши сообщение перед отправкой.');return;}
+  const textOut='RAYOR LEAGUE — '+topic+'\n\n'+message;
+  const ta=document.createElement('textarea'); ta.value=textOut; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); alert('Обращение скопировано. Отправь его разработчику.'); } catch(_) { alert(textOut); }
+  document.body.removeChild(ta);
+}
+function openCoachCareer() {
+  const sel=document.getElementById('coach-club');
+  if(sel && !sel.options.length) Object.keys(DEFAULT_LEAGUES).forEach(l=>Object.keys(DEFAULT_LEAGUES[l]).forEach(c=>sel.appendChild(el('option',{value:c},c+' — '+l))));
+  if(coachCareer){document.getElementById('coach-name').value=coachCareer.name;document.getElementById('coach-club').value=coachCareer.club;}
+  renderCoachInfo(); showScreen('screen-coach-career');
+}
+function createCoachCareer() {
+  const name=document.getElementById('coach-name').value.trim(), club=document.getElementById('coach-club').value;
+  if(!name){alert('Введи имя тренера.');return;}
+  coachCareer={name,club,season:1,matches:0,wins:0,draws:0,losses:0,points:0,goalsFor:0,goalsAgainst:0};
+  localStorage.setItem('zfa_coach_career',JSON.stringify(coachCareer)); renderCoachInfo(); alert('Карьера тренера создана!');
+}
+function renderCoachInfo() {
+  const box=document.getElementById('coach-info'); if(!box)return;
+  if(!coachCareer){box.innerText='Карьера ещё не создана. Выбери имя и клуб, затем нажми «Начать карьеру тренера».';return;}
+  box.innerText='Тренер: '+coachCareer.name+'\nКлуб: '+coachCareer.club+'\nСезон: '+coachCareer.season+'\nМатчи: '+coachCareer.matches+'\nПобеды: '+coachCareer.wins+' • Ничьи: '+coachCareer.draws+' • Поражения: '+coachCareer.losses+'\nОчки: '+coachCareer.points+'\nГолы: '+coachCareer.goalsFor+':'+coachCareer.goalsAgainst;
+}
+function playCoachMatch() {
+  if(!coachCareer){alert('Сначала создай карьеру тренера.');return;}
+  const pool=Object.values(DEFAULT_LEAGUES).flatMap(x=>Object.keys(x)).filter(c=>c!==coachCareer.club); const opponent=pool[Math.floor(Math.random()*pool.length)]||'Соперник'; const gf=Math.floor(Math.random()*4),ga=Math.floor(Math.random()*4); coachCareer.matches++; coachCareer.goalsFor+=gf;coachCareer.goalsAgainst+=ga;
+  if(gf>ga){coachCareer.wins++;coachCareer.points+=3;}else if(gf===ga){coachCareer.draws++;coachCareer.points++;}else coachCareer.losses++;
+  localStorage.setItem('zfa_coach_career',JSON.stringify(coachCareer));renderCoachInfo();addSeasonXP(20+(gf>ga?10:0));alert('Матч завершён: '+coachCareer.club+' '+gf+':'+ga+' '+opponent);
+}
+function showCoachTable(){if(!coachCareer){alert('Сначала создай карьеру тренера.');return;}alert('Таблица карьеры тренера\n'+coachCareer.club+'\nИ: '+coachCareer.matches+' | В: '+coachCareer.wins+' | Н: '+coachCareer.draws+' | П: '+coachCareer.losses+' | Очки: '+coachCareer.points);}
+
+
+window.addEventListener('pageshow', () => {
+  const saved = localStorage.getItem('rayor_game_pack');
+  applyGamePackData(saved === 'real' ? 'real' : 'main');
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === 'rayor_game_pack') applyGamePackData(event.newValue === 'real' ? 'real' : 'main');
+});
+function exitApp() { if (tg && tg.close) tg.close(); else alert('Закрытие в Telegram.'); }
+
+applyGamePackData(localStorage.getItem('rayor_game_pack') === 'real' ? 'real' : 'main');
+if (careerData && careerData.leagues) { syncCareerLeagues(); refreshSimLeagueOptions(); }
+buildUI();
+openSettingsScreen();
+showScreen('screen-main');
+if (careerData && careerData.mode) simCareerType = careerData.mode;
+renderSeasonPass(); renderReleaseEvent(); renderCoachInfo();
+</script>
+</body>
+</html>
