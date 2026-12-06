@@ -139,9 +139,15 @@ label{font-size:12px}
 .profile-item button,.profile-icon-card button{font-size:12px;min-height:40px;border-radius:7px}
 .logo-title{letter-spacing:.5px}
 
-<style>#app{position:relative;z-index:5;width:min(100%,520px);min-height:100vh;}</style>
+<style>#app{position:relative;z-index:5;width:min(100%,520px);min-height:100vh;}
+#rayor-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#244d70,#07111d 65%,#03070c);padding:22px;transition:opacity .35s ease}
+#rayor-loading.done{opacity:0;pointer-events:none}.loading-card{width:100%;max-width:360px;text-align:center;padding:24px 18px;background:#0a1928;border:2px solid #70ffff;box-shadow:0 0 30px #24dfff33}.loading-logo{font-family:'Press Start 2P',monospace;font-size:clamp(17px,5vw,25px);color:#eafaff;text-shadow:0 3px #286184,0 0 16px #70ffff;margin-bottom:18px}.loading-sub{font-family:'Russo One',sans-serif;color:#70ffff;font-size:13px;letter-spacing:2px;margin-bottom:18px}.loading-track{height:13px;background:#02070d;border:1px solid #477b9d;padding:2px;margin-bottom:10px}.loading-track>div{height:100%;width:8%;background:linear-gradient(90deg,#1d82bd,#70ffff);transition:width .25s}.loading-card #rayor-loading-text{font-size:11px;color:#c9e8f7}
+.quest-card{background:#071320;border:1px solid #3a6080;padding:9px;margin:7px 0;font-size:10px;line-height:1.5}.quest-progress{height:7px;background:#02080e;border:1px solid #355a78;margin:6px 0}.quest-progress>i{display:block;height:100%;background:linear-gradient(90deg,#1e9a66,#70ffff)}
+
+</style>
 </head>
 <body>
+<div id="rayor-loading" aria-label="Загрузка игры"><div class="loading-card"><div class="loading-logo">RAYOR LEAGUE</div><div class="loading-sub">ЗАГРУЗКА ИГРЫ</div><div class="loading-track"><div id="rayor-loading-bar"></div></div><div id="rayor-loading-text">Подготовка стадиона…</div></div></div>
 <div class="snow"></div>
 <div class="garland">🔴🟡🔵🟢🔴🟡🔵🟢</div>
 <div id="app" class="container"></div>
@@ -370,8 +376,8 @@ const PROFILE_ICONS = {'santa': {'src': 'data:image/webp;base64,UklGRlIzAABXRUJQ
 
 let redeemedGameCodes = safeLoad('rayor_redeemed_codes', []);
 if (!Array.isArray(redeemedGameCodes)) redeemedGameCodes = [];
-// EZCODE теперь только открывает экран пропуска и не считается одноразовой наградой.
-redeemedGameCodes = redeemedGameCodes.filter(code => code !== 'EZCODE');
+//  теперь только открывает экран пропуска и не считается одноразовой наградой.
+redeemedGameCodes = redeemedGameCodes.filter(code => code !== '');
 rayorStorage.setItem('rayor_redeemed_codes', JSON.stringify(redeemedGameCodes));
 let simCareerType = 'Игрока';
 let releaseEvent = safeLoad('zfa_release_event', { tasks: 0, claimed: false, claimedDays: [] });
@@ -386,6 +392,45 @@ function el(tag, props, children) {
   if (children) (Array.isArray(children) ? children : [children]).forEach(c => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
   return n;
 }
+let questData = safeLoad('rayor_quest_data',{date:'',matchdays:0,xpEarned:0,claimed:[]});
+function resetDailyQuestsIfNeeded(){
+  const d=new Date(), key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(questData.date!==key){questData={date:key,matchdays:0,xpEarned:0,claimed:[]};rayorStorage.setItem('rayor_quest_data',JSON.stringify(questData));}
+  if(!Array.isArray(questData.claimed))questData.claimed=[];
+}
+function trackQuestProgress(type,amount){resetDailyQuestsIfNeeded();if(type==='matchday')questData.matchdays+=amount;if(type==='xp')questData.xpEarned+=amount;rayorStorage.setItem('rayor_quest_data',JSON.stringify(questData));renderSeasonQuests();}
+const SEASON_QUESTS=[
+  {id:'round1',name:'Сыграй один тур симуляции',type:'matchday',goal:1,reward:100},
+  {id:'round3',name:'Симулируй три тура',type:'matchday',goal:3,reward:250},
+  {id:'xp300',name:'Заработай 300 XP пропуска',type:'xp',goal:300,reward:150}
+];
+function renderSeasonQuests(){
+  const box=document.getElementById('season-quests');if(!box)return;resetDailyQuestsIfNeeded();box.innerHTML='';
+  SEASON_QUESTS.forEach(q=>{const val=q.type==='matchday'?questData.matchdays:questData.xpEarned,done=val>=q.goal,claimed=questData.claimed.includes(q.id),pct=Math.min(100,Math.round(val/q.goal*100));
+    const card=el('div',{class:'quest-card'},[
+      el('div',null,q.name),el('div',{class:'small-note'},'Прогресс: '+Math.min(val,q.goal)+' / '+q.goal+' • Награда: '+q.reward+' XP'),
+      el('div',{class:'quest-progress'},[el('i',{style:'width:'+pct+'%'})]),
+      el('button',{class:'mc-btn '+(done&&!claimed?'green':'disabled'),disabled:!done||claimed,onclick:()=>claimSeasonQuest(q.id)},claimed?'✓ Получено':done?'Забрать награду':'Выполняется')
+    ]);box.appendChild(card);
+  });
+}
+function claimSeasonQuest(id){resetDailyQuestsIfNeeded();const q=SEASON_QUESTS.find(x=>x.id===id);if(!q||questData.claimed.includes(id))return;const val=q.type==='matchday'?questData.matchdays:questData.xpEarned;if(val<q.goal)return;questData.claimed.push(id);rayorStorage.setItem('rayor_quest_data',JSON.stringify(questData));seasonData.xp=(Number(seasonData.xp)||0)+q.reward;saveSeason();renderSeasonPass();alert('Задание выполнено! Получено '+q.reward+' XP.');}
+const ADMIN_PIN_KEY='rayor_owner_pin_hash_v1';
+function simplePinHash(v){let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+function openAdminPanel(){
+  let saved=rayorStorage.getItem(ADMIN_PIN_KEY),firstSetup=false;
+  if(!saved){const first=prompt('Создай PIN-код админ-панели (минимум 6 символов).');if(!first||first.length<6){alert('PIN должен содержать минимум 6 символов.');return;}const again=prompt('Повтори PIN-код.');if(first!==again){alert('PIN-коды не совпали.');return;}saved=simplePinHash(first);rayorStorage.setItem(ADMIN_PIN_KEY,saved);firstSetup=true;}
+  if(!firstSetup){const pin=prompt('Введи PIN-код владельца.');if(pin===null)return;if(simplePinHash(pin)!==saved){alert('Неверный PIN.');return;}}
+  const status=document.getElementById('admin-status');if(status)status.innerText='Доступ открыт • локальный режим';
+  const db=safeLoad('rayor_historical_rosters',{});const count=Object.keys(db.years||db).length;if(document.getElementById('admin-roster-status'))document.getElementById('admin-roster-status').innerText='Загружено сезонов: '+count;
+  showScreen('screen-admin');
+}
+function adminGrantXP(){const n=Math.max(0,Math.min(100000,Number(document.getElementById('admin-xp-amount').value)||0));seasonData.xp=(Number(seasonData.xp)||0)+n;saveSeason();renderSeasonPass();alert('Начислено '+n+' XP.');}
+function adminImportRosters(){try{const raw=document.getElementById('admin-rosters-json').value.trim();const parsed=JSON.parse(raw);const years=parsed.years||parsed;if(!years||typeof years!=='object'||Array.isArray(years))throw new Error('Ожидается объект с годами.');let valid=0;for(const [year,leagues] of Object.entries(years)){if(!/^20(0[0-9]|1[0-9]|2[0-6])$/.test(year)||!leagues||typeof leagues!=='object')continue;for(const [league,clubs] of Object.entries(leagues)){if(!clubs||typeof clubs!=='object')throw new Error('Неверная структура лиги '+league);for(const [club,players] of Object.entries(clubs)){if(!Array.isArray(players)||players.some(p=>typeof p!=='string'))throw new Error('Состав клуба '+club+' должен быть массивом имён.');}}valid++;}if(!valid)throw new Error('Не найдено ни одного сезона с 2000 по 2026 год.');rayorStorage.setItem('rayor_historical_rosters',JSON.stringify({years}));document.getElementById('admin-roster-status').innerText='Успешно загружено сезонов: '+valid+'. Новые карьеры смогут использовать эти составы.';alert('Историческая база сохранена.');}catch(e){document.getElementById('admin-roster-status').innerText='Ошибка: '+e.message;}}
+function adminExportRosters(){const db=safeLoad('rayor_historical_rosters',{years:{}});const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='RAYOR_HISTORICAL_ROSTERS.json';a.click();URL.revokeObjectURL(url);}
+function adminChangePin(){const old=prompt('Текущий PIN:');if(old===null||simplePinHash(old)!==rayorStorage.getItem(ADMIN_PIN_KEY)){alert('Неверный PIN.');return;}const next=prompt('Новый PIN (минимум 6 символов):');if(!next||next.length<6){alert('PIN слишком короткий.');return;}rayorStorage.setItem(ADMIN_PIN_KEY,simplePinHash(next));alert('PIN обновлён на этом устройстве.');}
+function updateLoadingScreen(){const overlay=document.getElementById('rayor-loading'),bar=document.getElementById('rayor-loading-bar'),txt=document.getElementById('rayor-loading-text');if(!overlay)return; if(bar)bar.style.width='100%';if(txt)txt.textContent='Готово!';setTimeout(()=>{overlay.classList.add('done');setTimeout(()=>overlay.remove(),450);},350);}
+
 function buildUI() {
   const app = document.getElementById('app');
   app.innerHTML = '';
@@ -573,6 +618,8 @@ function buildUI() {
         el('button', { id: 'pass-paid-tab', class: 'mc-btn gold', onclick: () => setSeasonPassView('paid') }, 'ДОНАТ ПАСС • 60')
       ]),
       el('div', { id: 'winter-pass-status', class: 'pass-track-note' }),
+      el('h2',{style:'margin-top:12px'},'🎯 КВЕСТЫ И ЗАДАНИЯ ПАССА'),
+      el('div',{id:'season-quests',class:'panel',style:'padding:8px;margin:8px 0;background:#081522'}),
       el('button', { id: 'winter-pass-buy', class: 'mc-btn gold', onclick: requestWinterPassPurchase }, '❄ Подключить Донат Пасс (Зима)'),
       el('div', { id: 'pass-rewards' }),
       el('p', { class: 'small-note' }, 'Награды сохраняются на этом устройстве. Донат-пасс показывает 60 эксклюзивных уровней; реальная оплата пока не подключена.')
@@ -612,7 +659,8 @@ function buildUI() {
   const sCarSet = el('div', { id: 'screen-career-setup', class: 'screen' }, [
     el('div', { class: 'panel' }, [
       el('h2', null, 'Настройка лиг'),
-      el('label', null, 'Год:'), el('select', { id: 'setup-year' }, [el('option', { value: '2026', selected: 'selected' }, '2026'), el('option', { value: '2027' }, '2027')]),
+      el('label', null, 'Сезон:'), el('select', { id: 'setup-year' }, Array.from({length:27},(_,i)=>{const y=2000+i;return el('option',{value:String(y)},String(y)+(y===2026?' • текущий':' — исторический'));})),
+      el('div',{id:'season-data-note',class:'small-note'},'Выбери сезон с 2000 по 2026. Сезоны с загруженной исторической базой используют свои составы.'),
       el('label', null, 'Название карьеры:'), el('input', { type: 'text', id: 'setup-name', value: 'RAYOR Winter 1' }),
       el('div', { id: 'own-club-name-wrap', style: 'display:none' }, [
         el('label', null, 'Название своего клуба:'), el('input', { type: 'text', id: 'setup-own-club-name', placeholder: 'Например, RAYOR FC' })
@@ -678,12 +726,13 @@ function buildUI() {
   const sSettings = el('div', { id: 'screen-settings', class: 'screen' }, [
     el('div', { class: 'panel' }, [
       el('h2', null, 'Аккаунт и Настройки'),
+      el('button',{class:'mc-btn gold',onclick:openAdminPanel},'🔐 АДМИН-ПАНЕЛЬ'),
       el('h2', { style:'margin-top:8px' }, '📦 ПАКИ ИГРЫ'),
       el('div', { id:'active-pack-label', class:'small-note' }, 'Выбери набор клубов и игроков'),
       el('button', { class:'mc-btn green', onclick: () => setGamePack('real') }, '🌍 REAL PACK — реальные клубы и игроки'),
       el('button', { class:'mc-btn blue', onclick: () => setGamePack('main') }, '🎮 Основной Пак — вымышленные клубы и игроки'),
       el('div', { id:'pack-preview', style:'max-height:230px;overflow:auto;margin:8px 0' }),
-      el('div', { class:'small-note' }, 'REAL PACK содержит клубы основных европейских лиг. Для части клубов составы ещё не добавлены; эмблемы загружаются из Wikimedia Commons, если файл найден, иначе показываются инициалы.'),
+      el('div', { class:'small-note' }, 'REAL PACK содержит клубы основных европейских лиг, но часть составов пока неполная. Неизвестные составы не заменяются выдуманными игроками. Исторические составы загружаются через админ-панель.'),
       el('button', { class: 'mc-btn blue', onclick: exportAccountFile }, '💾 Скачать файл аккаунта'),
       el('button', { class: 'mc-btn green', onclick: () => document.getElementById('account-file-input').click() }, '📂 Загрузить файл (.json)'),
       fileLoader,
@@ -703,12 +752,31 @@ function buildUI() {
     el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
   ]);
 
+  const sAdmin = el('div',{id:'screen-admin',class:'screen'},[
+    el('div',{class:'panel'},[
+      el('h2',null,'🔐 АДМИН-ПАНЕЛЬ RAYOR'),
+      el('p',{class:'small-note'},'Локальная защита PIN-кодом. Она действует только на этом устройстве и не является серверной авторизацией.'),
+      el('div',{id:'admin-status',class:'badge-info'},'Панель владельца'),
+      el('label',null,'Добавить XP пропуска:'),
+      el('input',{id:'admin-xp-amount',type:'number',value:'500',min:'0'}),
+      el('button',{class:'mc-btn green',onclick:adminGrantXP},'Начислить XP'),
+      el('label',null,'Загрузить исторические составы (JSON):'),
+      el('p',{class:'small-note'},'Формат: {"2000":{"АПЛ":{"Арсенал":["Имя игрока", "..."]}},"2001":{...}}. В каждом сезоне указывай лиги, клубы и реальные имена игроков.'),
+      el('textarea',{id:'admin-rosters-json',rows:'8',placeholder:'Вставь JSON с историческими составами...'}),
+      el('button',{class:'mc-btn blue',onclick:adminImportRosters},'📥 Импортировать составы'),
+      el('button',{class:'mc-btn',onclick:adminExportRosters},'📤 Экспортировать базу составов'),
+      el('div',{id:'admin-roster-status',class:'small-note'}),
+      el('button',{class:'mc-btn red',onclick:adminChangePin},'Изменить PIN-код')
+    ]),
+    el('button',{class:'mc-btn',onclick:()=>showScreen('screen-settings')},'Назад в настройки')
+  ]);
+
   const sRules = el('div', { id: 'screen-rules', class: 'screen' }, [
     el('div', { class: 'panel' }, [el('h2', null, 'Правила ZFA'), el('p', { style: 'font-size:9.5px;line-height:1.7;color:#ddd' }, '1. В разделе Симить симулируются туры с таблицей и топами. 2. В Играть карьеру создайте 3D-игрока с чёлкой и играйте матчи 1 минуту!')]),
     el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
   ]);
 
-  [sMain, sProfile, sPlayMenu, sCreate3D, sPlayerHub, sCoach, sEvent, sPass, sSupport, sSimMode, sCarSel, sCarSet, sSim, sPlayers, sSettings, sRules].forEach(s => app.appendChild(s));
+  [sMain, sProfile, sPlayMenu, sCreate3D, sPlayerHub, sCoach, sEvent, sPass, sSupport, sSimMode, sCarSel, sCarSet, sSim, sPlayers, sSettings, sAdmin, sRules].forEach(s => app.appendChild(s));
   buildMatchOverlay();
 }
 function startOrOpenPlayerCareer() {
@@ -1563,17 +1631,21 @@ function expandLeaguesTo21Clubs(leagues) {
 
 function createCareer() {
   const y = document.getElementById('setup-year').value, n = document.getElementById('setup-name').value.trim() || 'RAYOR Winter';
-  const lc = expandLeaguesTo21Clubs(JSON.parse(JSON.stringify(DEFAULT_LEAGUES)));
+  const historicalDb = safeLoad('rayor_historical_rosters', {});
+  const yearData = historicalDb && (historicalDb[String(y)] || historicalDb.years?.[String(y)]);
+  const sourceLeagues = yearData && typeof yearData === 'object' && Object.keys(yearData).length ? yearData : DEFAULT_LEAGUES;
+  const lc = expandLeaguesTo21Clubs(JSON.parse(JSON.stringify(sourceLeagues)));
   const ownClub = document.getElementById('setup-own-club-name')?.value.trim() || '';
   const selectedOwnClub = simCareerType === 'Свой Клуб' ? (ownClub || 'RAYOR FC') : '';
   if (selectedOwnClub) {
     if (!lc['АПЛ'][selectedOwnClub]) lc['АПЛ'][selectedOwnClub] = ['Капитан клуба', 'Игрок 2', 'Игрок 3', 'Игрок 4'];
   }
-  careerData = { name: n, year: y, mode: simCareerType, ownClub: selectedOwnClub, leagues: lc, stats: initLeagueStats(lc) };
+  careerData = { name: n, year: y, mode: simCareerType, ownClub: selectedOwnClub, historicalRosterLoaded: !!yearData, leagues: lc, stats: initLeagueStats(lc) };
   saveCareer();
   syncCareerLeagues();
   refreshSimLeagueOptions();
-  document.getElementById('sim-header').innerText = 'Симуляция лиг • Карьера за: ' + simCareerType;
+  document.getElementById('sim-header').innerText = 'Симуляция лиг • ' + y + ' • Карьера за: ' + simCareerType;
+  if(!yearData && Number(y)!==2026) alert('Для '+y+' года исторические составы ещё не загружены. Используется выбранный пак. Добавь данные сезона через админ-панель, чтобы получить точные составы.');
   document.getElementById('sim-output-area').style.display = 'none'; showScreen('screen-sim');
 }
 
@@ -1645,6 +1717,8 @@ function simulateMatchday() {
   saveCareer();
   document.getElementById('sim-result-text').innerText = rep;
   document.getElementById('sim-output-area').style.display = 'block';
+  trackQuestProgress('matchday',1);
+  addSeasonXP(25);
 }
 function openPlayersMenu() {
   if (!careerData) { document.getElementById('no-career-warning').style.display = 'block'; document.getElementById('player-form-area').style.display = 'none'; }
@@ -1702,26 +1776,22 @@ function redeemGameCode() {
     seasonData.profileDecorations=seasonData.profileDecorations||[]; seasonData.profileDecorations.push(item);
     redeemedGameCodes.push(code); rayorStorage.setItem('rayor_redeemed_codes',JSON.stringify(redeemedGameCodes)); saveSeason();
     status.innerText='Успешно! Получено случайное украшение: '+item; alert('🎁 RELEASE: '+item);
-  } else if(code==='EZCODE'){
-    // Код лишь переводит игрока на платную вкладку пропуска. Награды, XP и покупка не меняются.
-    openDonationPass();
-    status.innerText='EZCODE принят: открыт Донат Пасс. Награды не выданы.';
-    input.value='';
-    return;
   } else { status.innerText='Неверный код.'; return; }
   input.value='';
 }
 
-function exportAccountFile() { const d = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes }), b = new Blob([d], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'Rayon Leagues Account.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); showBackupTextBox(); }
-function showBackupTextBox() { document.getElementById('backup-text-area').style.display = 'block'; document.getElementById('backup-json-box').value = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes }); }
+function exportAccountFile() { const d = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes, questData, historicalRosters:safeLoad('rayor_historical_rosters',{}) }), b = new Blob([d], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'Rayon Leagues Account.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); showBackupTextBox(); }
+function showBackupTextBox() { document.getElementById('backup-text-area').style.display = 'block'; document.getElementById('backup-json-box').value = JSON.stringify({ careerData, myPlayerCareer, coachCareer, seasonData, releaseEvent, redeemedGameCodes, questData, historicalRosters:safeLoad('rayor_historical_rosters',{}) }); }
 function importAccountFile(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => loadRawAcc(e.target.result); r.readAsText(f); }
 function importFromText() { loadRawAcc(document.getElementById('backup-json-box').value); }
-function loadRawAcc(str) { try { const p = JSON.parse(str); if (!p || typeof p !== 'object') throw new Error('invalid'); if (p.careerData && p.careerData.leagues) { careerData = p.careerData; saveCareer(); } if (p.myPlayerCareer && p.myPlayerCareer.name) { myPlayerCareer = p.myPlayerCareer; rayorStorage.setItem('zfa_3d_player', JSON.stringify(myPlayerCareer)); } if (p.coachCareer) { coachCareer = p.coachCareer; rayorStorage.setItem('zfa_coach_career', JSON.stringify(coachCareer)); } if (p.seasonData) { seasonData = p.seasonData; if (!Array.isArray(seasonData.claimed)) seasonData.claimed=[]; if (!Array.isArray(seasonData.inventory)) seasonData.inventory=[]; saveSeason(); } if (p.releaseEvent) { releaseEvent=p.releaseEvent; saveReleaseEvent(); } if (Array.isArray(p.redeemedGameCodes)) { redeemedGameCodes=p.redeemedGameCodes; rayorStorage.setItem('rayor_redeemed_codes',JSON.stringify(redeemedGameCodes)); } alert('✅ Аккаунт загружен!'); showScreen('screen-main'); } catch (e) { alert('❌ Файл повреждён или имеет неверный формат.'); } }
+function loadRawAcc(str) { try { const p = JSON.parse(str); if (!p || typeof p !== 'object') throw new Error('invalid'); if (p.careerData && p.careerData.leagues) { careerData = p.careerData; saveCareer(); } if (p.myPlayerCareer && p.myPlayerCareer.name) { myPlayerCareer = p.myPlayerCareer; rayorStorage.setItem('zfa_3d_player', JSON.stringify(myPlayerCareer)); } if (p.coachCareer) { coachCareer = p.coachCareer; rayorStorage.setItem('zfa_coach_career', JSON.stringify(coachCareer)); } if (p.seasonData) { seasonData = p.seasonData; if (!Array.isArray(seasonData.claimed)) seasonData.claimed=[]; if (!Array.isArray(seasonData.inventory)) seasonData.inventory=[]; saveSeason(); } if (p.releaseEvent) { releaseEvent=p.releaseEvent; saveReleaseEvent(); } if (Array.isArray(p.redeemedGameCodes)) { redeemedGameCodes=p.redeemedGameCodes.filter(x=>x!==''); rayorStorage.setItem('rayor_redeemed_codes',JSON.stringify(redeemedGameCodes)); } if(p.questData){questData=p.questData;rayorStorage.setItem('rayor_quest_data',JSON.stringify(questData));} if(p.historicalRosters){rayorStorage.setItem('rayor_historical_rosters',JSON.stringify(p.historicalRosters));} alert('✅ Аккаунт загружен!'); showScreen('screen-main'); } catch (e) { alert('❌ Файл повреждён или имеет неверный формат.'); } }
 function copyText(id, btn) { const t = document.getElementById(id).innerText, ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); if (btn) { const o = btn.innerText; btn.innerText = '✅ СКОПИРОВАНО!'; setTimeout(() => btn.innerText = o, 1500); } }
 function copyTextarea(id, btn) { const b = document.getElementById(id); b.select(); document.execCommand('copy'); if (btn) { const o = btn.innerText; btn.innerText = '✅ КОД СКОПИРОВАНО!'; setTimeout(() => btn.innerText = o, 1500); } }
 function resetAllData() { if (confirm('Сбросить лиги?')) { rayorStorage.removeItem('zfa_career_data'); careerData = null; showScreen('screen-main'); } }
 function addSeasonXP(amount) {
-  seasonData.xp = Math.max(0, Number(seasonData.xp) || 0) + Math.max(0, Number(amount) || 0);
+  const gain=Math.max(0,Number(amount)||0);
+  seasonData.xp = Math.max(0, Number(seasonData.xp) || 0) + gain;
+  if(typeof trackQuestProgress==='function'&&gain>0)trackQuestProgress('xp',gain);
   saveSeason(); renderSeasonPass();
 }
 const FREE_REWARD_NAMES = [
@@ -1763,6 +1833,7 @@ function requestWinterPassPurchase() {
 function renderSeasonPass() {
   const progress=document.getElementById('pass-progress'), box=document.getElementById('pass-rewards');
   if(!progress||!box)return;
+  renderSeasonQuests();
   const freeCount=seasonData.freeClaimed.length, paidCount=seasonData.paidClaimed.length;
   progress.innerText='Очки сезона: '+seasonData.xp+' XP\nБесплатный пропуск: '+freeCount+'/30 • Донат Пасс (Зима): '+(seasonData.winterPassActive?paidCount+'/60':'закрыт');
   const freeTab=document.getElementById('pass-free-tab'), paidTab=document.getElementById('pass-paid-tab');
@@ -1898,8 +1969,11 @@ try {
   showScreen('screen-main');
   if (careerData && careerData.mode) simCareerType = careerData.mode;
   renderSeasonPass(); renderReleaseEvent(); renderCoachInfo();
+  updateLoadingScreen();
+  const yearSelect=document.getElementById('setup-year');if(yearSelect){yearSelect.value='2026';yearSelect.addEventListener('change',()=>{const db=safeLoad('rayor_historical_rosters',{}),has=!!((db.years||db)[yearSelect.value]);const note=document.getElementById('season-data-note');if(note)note.textContent=has?'Для '+yearSelect.value+' года загружены исторические составы.':'Исторические составы за '+yearSelect.value+' год не загружены. Будет использован выбранный пак.';});}
 } catch (startupError) {
   console.error('RAYOR LEAGUE startup error:', startupError);
+  const loading=document.getElementById('rayor-loading');if(loading)loading.remove();
   const app = document.getElementById('app');
   if (app) {
     app.innerHTML = '<div style="width:100%;padding:20px;background:#102338;border:2px solid #70ffff;color:white;border-radius:12px;text-align:center;line-height:1.6"><h2 style="font-size:18px;margin-bottom:12px">Не удалось запустить игру</h2><p style="font-size:14px">Ошибка запуска: '+String(startupError && startupError.message || startupError).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))+'</p><p style="font-size:12px;margin-top:12px">Обнови страницу. Если ошибка повторится, отправь этот текст разработчику.</p></div>';
