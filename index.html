@@ -697,7 +697,7 @@ function buildUI() {
       el('label', null, 'Введи код:'),
       el('input', { id: 'redeem-code-input', type: 'text', placeholder: 'Введи код активации', autocapitalize: 'characters' }),
       el('button', { class: 'mc-btn gold', onclick: redeemGameCode }, 'Активировать код'),
-      el('div', { id: 'redeem-code-status', class: 'small-note' }, 'RELEASE — случайное украшение профиля. EZCODE — открыть Донат Пасс.'),
+      el('div', { id: 'redeem-code-status', class: 'small-note' }, 'RELEASE — случайное украшение профиля.'),
       el('button', { class: 'mc-btn red', style: 'margin-top:12px', onclick: resetAllData }, '🗑 Сбросить лиги')
     ]),
     el('button', { class: 'mc-btn', onclick: () => showScreen('screen-main') }, 'Назад в меню')
